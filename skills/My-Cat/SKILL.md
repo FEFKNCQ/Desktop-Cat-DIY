@@ -1,6 +1,6 @@
 ---
 name: My-Cat
-description: 根据用户上传的至少一张参考图片，为 Desktop-Cat-DIY / KuroCat 生成尽量还原的专属动物桌宠，并直接部署到本机、启动、导入、切换。支持猫、狗、兔子、鸟、鱼、其他动物或卡通动物；是什么动物就做什么动物，不要猫化。支持参数化还原（仅猫）和真实图片皮肤（224x278 透明 PNG + import_image_pet / import_image_cat）。当用户说“KuroCat 已运行、MCP 已开启、先 get_cat_schema 再 upsert_cat、activate:true 立刻切换上桌、告诉我名字 ID 和还原细节”时，直接走本机 MCP 快速路径，不安装、不重启。标准触发语：“用 GitHub 上作者 FEFKNCQ 的Desktop-Cat-DIY 部署到本机，用 My-Cat skill 把我上传的图做成我的专属桌宠，直接帮我导入并切换”。若不在项目目录，先从 https://github.com/FEFKNCQ/Desktop-Cat-DIY 获取 skills/My-Cat/SKILL.md。
+description: 根据用户上传的至少一张参考图片，为 Desktop-Cat-DIY / KuroCat 生成尽量还原的专属桌宠，并直接部署到本机、启动、导入、切换。默认按原作者实现走参数化路线：get_cat_schema → 分析照片 → 生成 CatSkinConfig → upsert_cat(activate:true) 热切换，无需重启；非猫动物或用户明确要求真实图片皮肤时才走 import_image_pet / import_image_cat。标准触发语：“用 GitHub 上作者 FEFKNCQ 的Desktop-Cat-DIY 部署到本机，用 My-Cat skill 把我上传的图做成我的专属桌宠，直接帮我导入并切换”。若不在项目目录，先从 https://github.com/FEFKNCQ/Desktop-Cat-DIY 获取 skills/My-Cat/SKILL.md。
 ---
 
 # My-Cat 专属动物桌宠
@@ -17,10 +17,10 @@ description: 根据用户上传的至少一张参考图片，为 Desktop-Cat-DIY
 - **至少一张参考图片是硬要求**；用户没给就只请用户补充，不继续安装/导入
 - **不要询问“实拍还是卡通”**；照片、截图、卡通图一视同仁
 - **不要判断/暗示“这是猫”**；按图片里的真实物种生成
-- 默认按“尽量还原参考图”执行 → **路线 B（图片皮肤）**
-- 只有用户明确说“只要配色花纹 / 参数化 / 卡通一点 / 快一点”且参考图是猫 → **路线 A**
+- **默认按原作者实现走路线 A**：`get_cat_schema` → 分析照片 → 生成 `CatSkinConfig` → `upsert_cat(activate:true)` 热切换
+- **旧标准语也走路线 A**，不再默认走图片皮肤
+- 只有识别出非猫动物，或用户明确要求“真实图片皮肤 / 图片猫 / 保留照片细节”时 → **路线 B**
 - 非猫动物永远不走路线 A，除非用户明确接受“做成猫”
-- **用户明确点名 `get_cat_schema` + `upsert_cat` 时，路线覆盖规则失效：直接走路线 A**，即使同时上传了照片
 - **用户说明 KuroCat 已运行且 MCP 已开启时，跳过安装/启动阶段**，直接连接 `http://127.0.0.1:27420/mcp`
 
 ## 标准触发语
@@ -46,7 +46,8 @@ description: 根据用户上传的至少一张参考图片，为 Desktop-Cat-DIY
 - 不要询问“实拍还是卡通”，也不要让用户二选一
 - 命中新标准语时：不安装、不启动、不重启；直接走本机 MCP
 - 命中新标准语时：优先路线 A（参数化猫），因为用户明确要求 `get_cat_schema` + `upsert_cat`
-- 默认旧标准语仍按“尽量还原参考图”执行，优先图片皮肤路线
+- 命中旧标准语时：先部署/启动最新版 KuroCat，然后同样走作者路线 A（参数化猫 + `upsert_cat(activate:true)`）
+- 只有图片不是猫，或用户明确要求图片皮肤时，旧标准语才切换到路线 B
 
 Agent 不在项目目录时，先从：
 
@@ -225,6 +226,8 @@ http://127.0.0.1:27420/mcp
 - Agent 能访问 `http://127.0.0.1:27420/mcp`，或宿主已连接项目 MCP
 - 用户已上传**至少一张参考图片**；没有时只请求补充，不用文字描述替代
 - Agent 能读取该图片；不要询问“实拍还是卡通”，默认尽量还原
+- 默认继续执行路线 A：调用 `get_cat_schema`，生成 `CatSkinConfig`，用 `upsert_cat(activate:true)` 热切换，无需重启
+- 非猫动物或用户明确要求图片皮肤时才切换到路线 B
 
 ---
 
