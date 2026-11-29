@@ -4734,10 +4734,28 @@ export class KuroCatEngine {
     const hcx = headCenter.x + purrShift;
     const hcy = headCenter.y;
 
+    const contour = s.contour;
+    const hwScale = contour.headWidth;
+    const jawSq = contour.jawSquareness;
+    const chubby = contour.bodyChubbiness;
+    const isFox = contour.faceShape === 'fox';
+    const isOval = contour.faceShape === 'oval';
+
     for (const slice of BODY_SLICES) {
       const sp = this.spinePoint(slice.t, breath);
-      const widen = slice.t > 0.45 ? bellySwell : 1;
-      const hw = slice.hw * widen;
+      let mult = 1.0;
+      if (slice.t <= 0.14) {
+        mult = hwScale * (1 + jawSq * 0.08) * (isOval ? 0.94 : 1.0);
+      } else if (slice.t <= 0.24) {
+        mult = hwScale * (1 + jawSq * 0.10) * (isOval ? 0.96 : 1.0);
+      } else if (slice.t <= 0.33) {
+        mult = hwScale * (1 + jawSq * 0.11) * (isFox ? 0.88 : 1.0);
+      } else if (slice.t <= 0.40) {
+        mult = (hwScale * 0.48 + chubby * 0.52) * (1 + jawSq * 0.08) * (isFox ? 0.90 : 1.0);
+      } else {
+        mult = chubby * (slice.t > 0.45 ? bellySwell : 1);
+      }
+      const hw = slice.hw * mult;
 
       if (slice.t <= 0.38) {
         const tiltW = slice.t <= 0.30 ? 1.0 : (0.42 - slice.t) / 0.12;
@@ -4755,7 +4773,8 @@ export class KuroCatEngine {
       }
     }
 
-    const crownRelY = this.spinePoint(0.11, breath).y - hcy;
+    const crownRelY =
+      this.spinePoint(0.11, breath).y - hcy - jawSq * 1.5 - (isOval ? 6.0 : 0);
     const crownPt = {
       x: hcx - crownRelY * Math.sin(this.headTilt),
       y: hcy + crownRelY * Math.cos(this.headTilt),
@@ -4792,13 +4811,29 @@ export class KuroCatEngine {
       ctx.beginPath();
       const crownCos = Math.cos(this.headTilt);
       const crownSin = Math.sin(this.headTilt);
-      ctx.moveTo(leftPts[0].x + 14 * crownCos + 6 * crownSin, leftPts[0].y + 14 * crownSin - 6 * crownCos);
-      ctx.quadraticCurveTo(crownPt.x, crownPt.y - 2, rightPts[0].x - 14 * crownCos + 6 * crownSin, rightPts[0].y - 14 * crownSin - 6 * crownCos);
+      const shoulderInset = 14 * (1 - jawSq * 0.35);
+      const shoulderLift = 6 * (1 - jawSq * 0.30) + (isOval ? 3 : 0);
+      const crownArch = -2 + jawSq * 1.4 - (isOval ? 4 : 0);
+      ctx.moveTo(
+        leftPts[0].x + shoulderInset * crownCos + shoulderLift * crownSin,
+        leftPts[0].y + shoulderInset * crownSin - shoulderLift * crownCos,
+      );
+      ctx.quadraticCurveTo(
+        crownPt.x,
+        crownPt.y + crownArch,
+        rightPts[0].x - shoulderInset * crownCos + shoulderLift * crownSin,
+        rightPts[0].y - shoulderInset * crownSin - shoulderLift * crownCos,
+      );
       ctx.lineTo(rightPts[0].x, rightPts[0].y);
       for (let i = 0; i < rightPts.length - 1; i++) {
         const p0 = rightPts[i];
         const p1 = rightPts[i + 1];
-        ctx.quadraticCurveTo(p0.x, p0.y, (p0.x + p1.x) * 0.5, (p0.y + p1.y) * 0.5);
+        if (jawSq > 0.35 && i <= 2) {
+          const k = 0.5 + jawSq * 0.36;
+          ctx.quadraticCurveTo(p0.x, p0.y, p0.x + (p1.x - p0.x) * k, p0.y + (p1.y - p0.y) * k);
+        } else {
+          ctx.quadraticCurveTo(p0.x, p0.y, (p0.x + p1.x) * 0.5, (p0.y + p1.y) * 0.5);
+        }
       }
       ctx.lineTo(rightPts[rightPts.length - 1].x, rightPts[rightPts.length - 1].y);
       ctx.quadraticCurveTo(basePt.x + purrShift, basePt.y + 6, leftPts[leftPts.length - 1].x, leftPts[leftPts.length - 1].y);
@@ -5045,28 +5080,74 @@ export class KuroCatEngine {
     const airplaneDrop = Math.max(0, -earPerk) * 11;
     const airplaneSpread = Math.max(0, -earPerk) * 6;
 
+    const earShape = contour.earShape;
+    const earScale = contour.earScale;
+    const earMountX =
+      (33 * (0.45 + 0.55 * hwScale) + jawSq * 5.0 + (earShape === 'floppy' ? 6.5 : earShape === 'folded' ? 3.5 : 0)) *
+      contour.earSpacing;
+    const earMountY =
+      -28 - jawSq * 2.5 - (isOval ? 3.5 : 0) + (earShape === 'floppy' ? 11.5 : earShape === 'folded' ? 5.5 : 0);
+
     const drawCustomEar = (sideSign: -1 | 1, twitch: number) => {
       ctx.save();
-      ctx.translate(sideSign * (33 + airplaneSpread) + this.faceTurnX * 0.18, -28 + airplaneDrop);
-      ctx.rotate(sideSign * (0.08 - earPerk + twitch));
+      ctx.translate(sideSign * (earMountX + airplaneSpread) + this.faceTurnX * 0.18, earMountY + airplaneDrop);
+      const baseEarRot = earShape === 'wide' ? 0.28 : earShape === 'folded' ? 0.34 : earShape === 'floppy' ? 0.14 : 0.08;
+      ctx.rotate(sideSign * (baseEarRot + contour.earTilt - earPerk + twitch));
+      ctx.scale(earScale, earScale);
 
-      const earPath = () => {
+      const earPath = (strokeOnly = false) => {
         ctx.beginPath();
-        ctx.moveTo(sideSign * 19, 20);
-        ctx.bezierCurveTo(sideSign * 19, -8, sideSign * 12, -23, sideSign * 3, -21);
-        ctx.bezierCurveTo(sideSign * -8, -18, sideSign * -16, -6, sideSign * -21, 8);
-        ctx.closePath();
+        if (earShape === 'round') {
+          const r = 17.5;
+          ctx.arc(sideSign * 1, -2, r, Math.PI * 0.92, Math.PI * 2.08);
+          if (!strokeOnly) ctx.closePath();
+        } else if (earShape === 'tall') {
+          ctx.moveTo(sideSign * 16, 18);
+          ctx.bezierCurveTo(sideSign * 18, -12, sideSign * 11, -38, sideSign * 2, -37);
+          ctx.bezierCurveTo(sideSign * -8, -34, sideSign * -15, -14, sideSign * -17, 10);
+          if (!strokeOnly) ctx.closePath();
+        } else if (earShape === 'small') {
+          ctx.moveTo(sideSign * 14, 12);
+          ctx.bezierCurveTo(sideSign * 14, -4, sideSign * 9, -15, sideSign * 2, -14);
+          ctx.bezierCurveTo(sideSign * -6, -13, sideSign * -12, -3, sideSign * -14, 8);
+          if (!strokeOnly) ctx.closePath();
+        } else if (earShape === 'wide') {
+          ctx.moveTo(sideSign * 24, 20);
+          ctx.bezierCurveTo(sideSign * 28, -8, sideSign * 20, -28, sideSign * 7, -27);
+          ctx.bezierCurveTo(sideSign * -8, -23, sideSign * -18, -8, sideSign * -22, 10);
+          if (!strokeOnly) ctx.closePath();
+        } else if (earShape === 'folded') {
+          ctx.moveTo(sideSign * -15, 7);
+          ctx.bezierCurveTo(sideSign * -12, -8, sideSign * 2, -15, sideSign * 14, -6);
+          ctx.bezierCurveTo(sideSign * 23, 1, sideSign * 24, 15, sideSign * 13, 19);
+          ctx.bezierCurveTo(sideSign * 4, 21, sideSign * -7, 15, sideSign * -15, 7);
+          if (!strokeOnly) ctx.closePath();
+        } else if (earShape === 'floppy') {
+          ctx.moveTo(sideSign * -10, -4);
+          ctx.bezierCurveTo(sideSign * 2, -12, sideSign * 16, -6, sideSign * 20, 10);
+          ctx.bezierCurveTo(sideSign * 25, 29, sideSign * 18, 46, sideSign * 7, 45);
+          ctx.bezierCurveTo(sideSign * -5, 44, sideSign * -12, 26, sideSign * -11, 8);
+          if (!strokeOnly) ctx.closePath();
+        } else {
+          ctx.moveTo(sideSign * 19, strokeOnly ? 17 : 20);
+          ctx.bezierCurveTo(sideSign * 19, -8, sideSign * 12, -23, sideSign * 3, -21);
+          ctx.bezierCurveTo(sideSign * -8, -18, sideSign * -16, -6, sideSign * (strokeOnly ? -19 : -21), strokeOnly ? 5 : 8);
+          if (!strokeOnly) ctx.closePath();
+        }
       };
 
       const baseEarCol =
-        s.pattern === 'calico' && sideSign === -1
-          ? s.maskColor || s.earOuterColor
-          : s.earOuterColor;
-      const earGrad = ctx.createLinearGradient(0, -23, 0, 18);
+        s.pattern === 'calico' && sideSign === -1 ? s.maskColor || s.earOuterColor : s.earOuterColor;
+      const earGrad = ctx.createLinearGradient(
+        0,
+        earShape === 'tall' ? -37 : earShape === 'floppy' ? -10 : -23,
+        0,
+        earShape === 'floppy' ? 46 : 18,
+      );
       earGrad.addColorStop(0.0, s.earTipColor || baseEarCol);
       earGrad.addColorStop(1.0, baseEarCol);
       ctx.fillStyle = earGrad;
-      earPath();
+      earPath(false);
       ctx.fill();
 
       ctx.shadowBlur = 0;
@@ -5074,26 +5155,45 @@ export class KuroCatEngine {
 
       if (s.outlineColor) {
         ctx.strokeStyle = s.outlineColor;
-        ctx.lineWidth = 1.85;
+        ctx.lineWidth = 1.85 / Math.max(0.7, earScale);
         ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.moveTo(sideSign * 19, 17);
-        ctx.bezierCurveTo(sideSign * 19, -8, sideSign * 12, -23, sideSign * 3, -21);
-        ctx.bezierCurveTo(sideSign * -8, -18, sideSign * -16, -6, sideSign * -19, 5);
+        earPath(true);
         ctx.stroke();
       }
 
-      if (s.earInnerColor) {
+      if (earShape === 'folded') {
+        ctx.strokeStyle = s.outlineColor || 'rgba(0, 0, 0, 0.24)';
+        ctx.lineWidth = 1.4 / Math.max(0.7, earScale);
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(sideSign * -8, 1);
+        ctx.quadraticCurveTo(sideSign * 4, -3, sideSign * 14, 5);
+        ctx.stroke();
+      } else if (s.earInnerColor) {
         ctx.fillStyle = s.earInnerColor;
         ctx.beginPath();
-        ctx.moveTo(sideSign * 11, 10);
-        ctx.bezierCurveTo(sideSign * 11, -3, sideSign * 7, -13, sideSign * 2, -11);
-        ctx.bezierCurveTo(sideSign * -4, -9, sideSign * -9, -1, sideSign * -10, 8);
+        if (earShape === 'round') {
+          ctx.arc(sideSign * 1, -1, 10.2, Math.PI * 0.95, Math.PI * 2.05);
+        } else if (earShape === 'tall') {
+          ctx.moveTo(sideSign * 9, 9);
+          ctx.bezierCurveTo(sideSign * 10, -8, sideSign * 6, -24, sideSign * 1.5, -23);
+          ctx.bezierCurveTo(sideSign * -4, -20, sideSign * -8, -6, sideSign * -9, 7);
+        } else if (earShape === 'small') {
+          ctx.moveTo(sideSign * 8, 6);
+          ctx.bezierCurveTo(sideSign * 8, -2, sideSign * 5, -9, sideSign * 1, -8);
+          ctx.bezierCurveTo(sideSign * -3, -7, sideSign * -7, -1, sideSign * -7, 5);
+        } else if (earShape === 'floppy') {
+          ctx.ellipse(sideSign * 4, 22, 6.2, 13.5, sideSign * -0.1, 0, Math.PI * 2);
+        } else {
+          ctx.moveTo(sideSign * 11, 10);
+          ctx.bezierCurveTo(sideSign * 11, -3, sideSign * 7, -13, sideSign * 2, -11);
+          ctx.bezierCurveTo(sideSign * -4, -9, sideSign * -9, -1, sideSign * -10, 8);
+        }
         ctx.closePath();
         ctx.fill();
       }
 
-      if (s.earTuftColor) {
+      if (s.earTuftColor && earShape !== 'folded' && earShape !== 'floppy') {
         ctx.strokeStyle = s.earTuftColor;
         ctx.lineWidth = 1.5;
         ctx.lineCap = 'round';
@@ -5115,60 +5215,132 @@ export class KuroCatEngine {
     ctx.shadowOffsetY = 0;
     const wShift = this.faceTurnX * 0.72;
 
-    // Blush on petting
-    if (s.blushColor && this.squintAmount > 0.12) {
+    // Blush on petting / permanent blush
+    const blushFloor = contour.blushAlways ? 0.62 : 0;
+    const customBlushAmt = Math.max(blushFloor, this.squintAmount);
+    const blushX = 30 * (0.55 + 0.45 * contour.eyeSpacing);
+    const blushY = 13 + contour.eyeOffsetY * 6.0;
+    const bScale = contour.blushScale;
+    if (s.blushColor && customBlushAmt > 0.12) {
       ctx.save();
-      ctx.globalAlpha = 0.42 * this.squintAmount;
+      ctx.globalAlpha = 0.42 * Math.min(1.25, customBlushAmt);
       ctx.fillStyle = s.blushColor;
       ctx.beginPath();
-      ctx.ellipse(wShift - 30, 13, 8.5, 4.6, -0.08, 0, Math.PI * 2);
-      ctx.ellipse(wShift + 30, 13, 8.5, 4.6, 0.08, 0, Math.PI * 2);
+      ctx.ellipse(wShift - blushX, blushY, 8.5 * bScale, 4.6 * bScale, -0.08, 0, Math.PI * 2);
+      ctx.ellipse(wShift + blushX, blushY, 8.5 * bScale, 4.6 * bScale, 0.08, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     }
 
-    // Nose & mouth
-    if (s.noseColor) {
+    // Nose (cat / round / wide / small / none + noseScale + noseOffsetY)
+    const noseBaseY = 11.4 + contour.noseOffsetY * 7.0;
+    const nScale = contour.noseScale;
+    if (s.noseColor && contour.noseShape !== 'none') {
+      ctx.save();
+      ctx.translate(wShift, noseBaseY);
+      ctx.scale(nScale, nScale);
       ctx.fillStyle = s.noseColor;
       ctx.beginPath();
-      ctx.moveTo(wShift - 4.1, 9.6);
-      ctx.quadraticCurveTo(wShift, 8.5, wShift + 4.1, 9.6);
-      ctx.quadraticCurveTo(wShift + 3.2, 13.8, wShift, 14.3);
-      ctx.quadraticCurveTo(wShift - 3.2, 13.8, wShift - 4.1, 9.6);
-      ctx.closePath();
-      ctx.fill();
+      if (contour.noseShape === 'round') {
+        ctx.ellipse(0, 0, 4.3, 3.3, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.32)';
+        ctx.beginPath();
+        ctx.ellipse(-1.2, -1.0, 1.3, 0.8, -0.2, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (contour.noseShape === 'wide') {
+        ctx.moveTo(-6.2, -1.8);
+        ctx.quadraticCurveTo(0, -3.2, 6.2, -1.8);
+        ctx.quadraticCurveTo(5.2, 2.8, 0, 3.4);
+        ctx.quadraticCurveTo(-5.2, 2.8, -6.2, -1.8);
+        ctx.closePath();
+        ctx.fill();
+      } else if (contour.noseShape === 'small') {
+        ctx.ellipse(0, 0, 2.6, 2.0, 0, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.moveTo(-4.1, -1.8);
+        ctx.quadraticCurveTo(0, -2.9, 4.1, -1.8);
+        ctx.quadraticCurveTo(3.2, 2.4, 0, 2.9);
+        ctx.quadraticCurveTo(-3.2, 2.4, -4.1, -1.8);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
     }
-    if (s.mouthColor) {
+
+    // Mouth (w / smile / flat / open / blep / none + mouthScale + mouthOffsetY)
+    const mouthBaseY = 16.6 + contour.mouthOffsetY * 7.0;
+    const mScale = contour.mouthScale;
+    if (s.mouthColor && contour.mouthShape !== 'none') {
+      ctx.save();
+      ctx.translate(wShift, mouthBaseY);
+      ctx.scale(mScale, mScale);
       ctx.strokeStyle = s.mouthColor;
-      ctx.lineWidth = 1.35;
+      ctx.lineWidth = 1.35 / Math.max(0.75, Math.sqrt(mScale));
       ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(wShift - 5.8, 16.6);
-      ctx.quadraticCurveTo(wShift - 2.9, 19.6, wShift, 16.4);
-      ctx.quadraticCurveTo(wShift + 2.9, 19.6, wShift + 5.8, 16.6);
-      ctx.stroke();
+      if (contour.mouthShape === 'smile') {
+        ctx.beginPath();
+        ctx.moveTo(-6.2, -0.5);
+        ctx.quadraticCurveTo(0, 4.6, 6.2, -0.5);
+        ctx.stroke();
+      } else if (contour.mouthShape === 'flat') {
+        ctx.beginPath();
+        ctx.moveTo(-5.8, 0.6);
+        ctx.quadraticCurveTo(0, 0.2, 5.8, 0.6);
+        ctx.stroke();
+      } else if (contour.mouthShape === 'open') {
+        ctx.fillStyle = '#c85b6f';
+        ctx.beginPath();
+        ctx.ellipse(0, 1.5, 3.2, 3.8, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      } else {
+        if (contour.mouthShape === 'blep') {
+          ctx.fillStyle = '#f489a0';
+          ctx.beginPath();
+          ctx.moveTo(-2.7, 0.6);
+          ctx.bezierCurveTo(-3.0, 5.6, 3.0, 5.6, 2.7, 0.6);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = '#d4667e';
+          ctx.lineWidth = 0.9;
+          ctx.stroke();
+          ctx.strokeStyle = s.mouthColor;
+          ctx.lineWidth = 1.35 / Math.max(0.75, Math.sqrt(mScale));
+        }
+        ctx.beginPath();
+        ctx.moveTo(-5.8, 0.0);
+        ctx.quadraticCurveTo(-2.9, 3.0, 0, -0.2);
+        ctx.quadraticCurveTo(2.9, 3.0, 5.8, 0.0);
+        ctx.stroke();
+      }
+      ctx.restore();
     }
 
-    // Whiskers
-    ctx.strokeStyle = s.whiskerColor;
-    ctx.lineWidth = 1.1;
-    ctx.lineCap = 'round';
-    const leftLen = Math.max(8, 12 - this.faceTurnX * 0.55);
-    const rightLen = Math.max(8, 12 + this.faceTurnX * 0.55);
-    for (let i = 0; i < 3; i++) {
-      const wy = 16 + i * 5.0;
-      const slant = 2.0 + i * 1.1;
-      ctx.beginPath();
-      ctx.moveTo(-34 + wShift, wy);
-      ctx.lineTo(-34 + wShift - leftLen, wy + slant);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(34 + wShift, wy);
-      ctx.lineTo(34 + wShift + rightLen, wy + slant);
-      ctx.stroke();
+    // Whiskers (whiskerLength = 0 hides whiskers)
+    if (contour.whiskerLength > 0.01) {
+      const whiskerAnchorX = 34 * (0.55 + 0.45 * hwScale);
+      ctx.strokeStyle = s.whiskerColor;
+      ctx.lineWidth = 1.1;
+      ctx.lineCap = 'round';
+      const leftLen = Math.max(8, 12 - this.faceTurnX * 0.55) * contour.whiskerLength;
+      const rightLen = Math.max(8, 12 + this.faceTurnX * 0.55) * contour.whiskerLength;
+      for (let i = 0; i < 3; i++) {
+        const wy = 16 + i * 5.0;
+        const slant = (2.0 + i * 1.1) * Math.min(1.25, contour.whiskerLength);
+        ctx.beginPath();
+        ctx.moveTo(-whiskerAnchorX + wShift, wy);
+        ctx.lineTo(-whiskerAnchorX + wShift - leftLen, wy + slant);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(whiskerAnchorX + wShift, wy);
+        ctx.lineTo(whiskerAnchorX + wShift + rightLen, wy + slant);
+        ctx.stroke();
+      }
     }
 
-    this.drawCustomEyes(ctx, s, wShift, -1);
+    this.drawCustomEyes(ctx, s, wShift, -1 + contour.eyeOffsetY * 11.0);
     this.drawHeadphonesFront(ctx);
 
     ctx.restore();
@@ -5185,11 +5357,15 @@ export class KuroCatEngine {
     const closedness = Math.max(blinkVal, this.squintAmount * 0.85, this.privacyClose, this.sleepAmount);
     const curious = Math.min(1, this.curiousAmount);
     const cross = this.crossAmount;
-    const eyeXs = [cx - 23.0, cx + 23.0];
-    const rx = (14.8 + this.typingHunch * 1.0) * (1 + curious * 0.06);
-    const ry = (13.4 - this.typingHunch * 0.5) * (1 + curious * 0.09);
+    const contour = s.contour;
+    const eScale = contour.eyeScale;
+    const eAspect = contour.eyeAspect;
+    const eyeXs = [cx - 23.0 * contour.eyeSpacing, cx + 23.0 * contour.eyeSpacing];
+    const rx = (14.8 * eScale + this.typingHunch * 1.0) * (1 + curious * 0.06);
+    const ry = (13.4 * eScale * eAspect - this.typingHunch * 0.5) * (1 + curious * 0.09);
 
     for (let idx = 0; idx < 2; idx++) {
+      const side: -1 | 1 = idx === 0 ? -1 : 1;
       ctx.save();
       ctx.translate(eyeXs[idx], eyeY);
 
@@ -5198,8 +5374,8 @@ export class KuroCatEngine {
         ctx.lineWidth = 2.9;
         ctx.lineCap = 'round';
         ctx.beginPath();
-        ctx.moveTo(-13.5, -0.5);
-        ctx.quadraticCurveTo(0, 5.2, 13.5, -0.5);
+        ctx.moveTo(-13.5 * eScale, -0.5);
+        ctx.quadraticCurveTo(0, 5.2 * eScale, 13.5 * eScale, -0.5);
         ctx.stroke();
         ctx.restore();
         continue;
@@ -5211,16 +5387,16 @@ export class KuroCatEngine {
           ctx.lineWidth = 4.4;
           ctx.lineCap = 'round';
           ctx.beginPath();
-          ctx.moveTo(-12.5, 0.2);
-          ctx.quadraticCurveTo(0, 2.2, 12.5, 1.8);
+          ctx.moveTo(-12.5 * eScale, 0.2);
+          ctx.quadraticCurveTo(0, 2.2 * eScale, 12.5 * eScale, 1.8);
           ctx.stroke();
         }
         ctx.strokeStyle = s.squintColor;
         ctx.lineWidth = 2.8;
         ctx.lineCap = 'round';
         ctx.beginPath();
-        ctx.moveTo(-13.5, -0.5);
-        ctx.quadraticCurveTo(0, 1.4, 13.5, 1.2);
+        ctx.moveTo(-13.5 * eScale, -0.5);
+        ctx.quadraticCurveTo(0, 1.4 * eScale, 13.5 * eScale, 1.2);
         ctx.stroke();
         ctx.restore();
         continue;
@@ -5228,17 +5404,19 @@ export class KuroCatEngine {
 
       const openRy = Math.max(1.2, ry * (1 - closedness));
       const curiousTilt = (idx === 0 ? -0.1 : 0.1) * (0.25 + this.typingHunch * 0.75);
-      ctx.rotate(curiousTilt);
+      ctx.rotate(curiousTilt - side * contour.eyeTilt);
 
-      const hasGrumpyLid = cross > 0.04;
-      const innerDrop = -openRy + openRy * 0.90 * cross;
-      const outerDrop = -openRy + openRy * 0.56 * cross;
+      const restSquint = contour.eyeSquint;
+      const lidEff = cross;
+      const hasLid = lidEff > 0.04 || restSquint > 0.02;
+      const restDrop = -openRy + openRy * 1.12 * restSquint;
+      const innerDrop = Math.max(restDrop, -openRy + openRy * 0.90 * lidEff);
+      const outerDrop = Math.max(restDrop, -openRy + openRy * 0.56 * lidEff);
       const leftDrop = idx === 0 ? outerDrop : innerDrop;
       const rightDrop = idx === 0 ? innerDrop : outerDrop;
 
-      // Clip the eye cleanly below the slanted grumpy eyelid so bicolor masks, tabby stripes & spots stay 100% seamless!
       ctx.save();
-      if (hasGrumpyLid) {
+      if (hasLid) {
         ctx.beginPath();
         ctx.moveTo(-rx - 4, leftDrop);
         ctx.lineTo(rx + 4, rightDrop);
@@ -5248,9 +5426,11 @@ export class KuroCatEngine {
         ctx.clip();
       }
 
+      const eyeTopCol = idx === 1 ? s.rightEyeColorTop : s.eyeColorTop;
+      const eyeBotCol = idx === 1 ? s.rightEyeColorBottom : s.eyeColorBottom;
       const irisGrad = ctx.createLinearGradient(0, -openRy, 0, openRy);
-      irisGrad.addColorStop(0.0, s.eyeColorTop);
-      irisGrad.addColorStop(1.0, s.eyeColorBottom);
+      irisGrad.addColorStop(0.0, eyeTopCol);
+      irisGrad.addColorStop(1.0, eyeBotCol);
       ctx.fillStyle = irisGrad;
       ctx.beginPath();
       ctx.ellipse(0, 0, rx, openRy, 0, 0, Math.PI * 2);
@@ -5259,26 +5439,66 @@ export class KuroCatEngine {
       ctx.save();
       ctx.clip();
       if (openRy > 3.2) {
-        const pupilRx = Math.min(rx - 2.4, (6.2 + curious * 4.2 + this.typingEnergy * 0.8) * (1 - cross * 0.34));
-        const pupilRy = Math.min(openRy - 1.4, (8.8 + curious * 1.9) * (1 - cross * 0.08));
-        const maxTravelX = Math.max(2.6, rx - pupilRx - 1.0);
-        const maxTravelY = Math.max(2.2, openRy - pupilRy - 0.6);
+        const pMul = contour.pupilScale * eScale;
+        const pShape = contour.pupilShape;
+        let pupilRx: number;
+        let pupilRy: number;
+        if (pShape === 'round') {
+          const rP = (7.4 + curious * 3.4 + this.typingEnergy * 0.6) * pMul * (1 - cross * 0.24);
+          pupilRx = Math.min(rx - 2.2, rP);
+          pupilRy = Math.min(openRy - 1.4, rP);
+        } else if (pShape === 'slit') {
+          pupilRx = Math.min(rx - 2.4, (2.8 + curious * 4.6 + this.typingEnergy * 0.4) * pMul * (1 - cross * 0.35));
+          pupilRy = Math.min(openRy - 1.0, (9.8 + curious * 1.4) * pMul * eAspect);
+        } else if (pShape === 'dot') {
+          const rDot = (4.0 + curious * 1.8) * pMul;
+          pupilRx = Math.min(rx - 2.4, rDot);
+          pupilRy = Math.min(openRy - 1.4, rDot);
+        } else {
+          pupilRx = Math.min(rx - 2.4, (6.2 + curious * 4.2 + this.typingEnergy * 0.8) * pMul * (1 - cross * 0.34));
+          pupilRy = Math.min(openRy - 1.4, (8.8 + curious * 1.9) * pMul * eAspect * (1 - cross * 0.08));
+        }
+        const maxTravelX = Math.max(2.0, rx - pupilRx - 1.0);
+        const maxTravelY = Math.max(1.8, openRy - pupilRy - 0.6);
         const px = Math.max(-maxTravelX, Math.min(maxTravelX, this.eyeLookX * maxTravelX));
         const py = Math.max(-maxTravelY, Math.min(maxTravelY, this.eyeLookY * maxTravelY));
         ctx.fillStyle = s.pupilColor;
         ctx.beginPath();
-        ctx.ellipse(px, py, pupilRx, pupilRy, 0, 0, Math.PI * 2);
+        if (pShape === 'slit') {
+          ctx.moveTo(px, py - pupilRy);
+          ctx.quadraticCurveTo(px + pupilRx * 1.35, py, px, py + pupilRy);
+          ctx.quadraticCurveTo(px - pupilRx * 1.35, py, px, py - pupilRy);
+          ctx.closePath();
+        } else {
+          ctx.ellipse(px, py, pupilRx, pupilRy, 0, 0, Math.PI * 2);
+        }
         ctx.fill();
+
+        if (pShape === 'star') {
+          const sr = Math.max(2.6, Math.min(pupilRx, pupilRy) * 0.82);
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+          ctx.beginPath();
+          for (let k = 0; k < 8; k++) {
+            const ang = (k / 8) * Math.PI * 2 - Math.PI / 2;
+            const rad = k % 2 === 0 ? sr : sr * 0.32;
+            const sx = px + Math.cos(ang) * rad;
+            const sy = py + Math.sin(ang) * rad;
+            if (k === 0) ctx.moveTo(sx, sy);
+            else ctx.lineTo(sx, sy);
+          }
+          ctx.closePath();
+          ctx.fill();
+        }
 
         if (s.eyeCatchlight || curious > 0.25) {
           const ca = s.eyeCatchlight ? 0.94 : Math.min(0.92, curious * 0.95);
           ctx.fillStyle = `rgba(255, 255, 255, ${ca.toFixed(2)})`;
           ctx.beginPath();
-          ctx.arc(px - 3.6 - curious * 0.8, py - 4.0 - curious * 0.5, 2.5 + curious * 0.7, 0, Math.PI * 2);
+          ctx.arc(px - (3.6 + curious * 0.8) * eScale, py - (4.0 + curious * 0.5) * eScale, (2.5 + curious * 0.7) * Math.max(0.7, eScale), 0, Math.PI * 2);
           ctx.fill();
           ctx.fillStyle = `rgba(255, 255, 255, ${(ca * 0.76).toFixed(2)})`;
           ctx.beginPath();
-          ctx.arc(px + 3.2, py + 3.2, 1.2 + curious * 0.4, 0, Math.PI * 2);
+          ctx.arc(px + 3.2 * eScale, py + 3.2 * eScale, (1.2 + curious * 0.4) * Math.max(0.7, eScale), 0, Math.PI * 2);
           ctx.fill();
         }
       }
@@ -5292,14 +5512,14 @@ export class KuroCatEngine {
         ctx.stroke();
       }
 
-      ctx.restore(); // end grumpy eyelid clip
+      ctx.restore();
 
-      if (hasGrumpyLid && s.eyeRimColor && openRy > 2.2) {
+      if (hasLid && openRy > 2.2) {
         ctx.save();
         ctx.beginPath();
         ctx.ellipse(0, 0, rx + 0.9, openRy + 0.9, 0, 0, Math.PI * 2);
         ctx.clip();
-        ctx.strokeStyle = s.eyeRimColor;
+        ctx.strokeStyle = s.eyeRimColor || s.outlineColor || '#262426';
         ctx.lineWidth = 1.9;
         ctx.lineCap = 'round';
         ctx.beginPath();
@@ -5310,6 +5530,39 @@ export class KuroCatEngine {
       }
 
       ctx.restore();
+
+      if (contour.eyebrowStyle !== 'none') {
+        ctx.save();
+        const browY = eyeY - ry - 5.5;
+        ctx.translate(eyeXs[idx], browY);
+        ctx.fillStyle = s.eyebrowColor;
+        ctx.strokeStyle = s.eyebrowColor;
+        ctx.lineCap = 'round';
+        if (contour.eyebrowStyle === 'thick') {
+          ctx.beginPath();
+          ctx.ellipse(side * -1.5, 0, 5.4 * eScale, 3.3 * eScale, side * -0.18, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (contour.eyebrowStyle === 'angry') {
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.moveTo(side * -9.5 * eScale, 2.8);
+          ctx.lineTo(side * 9.5 * eScale, -3.0);
+          ctx.stroke();
+        } else if (contour.eyebrowStyle === 'worried') {
+          ctx.lineWidth = 2.3;
+          ctx.beginPath();
+          ctx.moveTo(side * -9.0 * eScale, -2.6);
+          ctx.quadraticCurveTo(0, -1.0, side * 9.5 * eScale, 2.8);
+          ctx.stroke();
+        } else {
+          ctx.lineWidth = 2.0;
+          ctx.beginPath();
+          ctx.moveTo(side * -9.5 * eScale, 1.2);
+          ctx.quadraticCurveTo(0, -3.4, side * 9.5 * eScale, 1.4);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
     }
   }
 

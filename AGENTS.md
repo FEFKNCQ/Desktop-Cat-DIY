@@ -67,7 +67,8 @@ https://github.com/FEFKNCQ/Desktop-Cat-DIY
    - 只有用户明确要求“照片级还原 / 真实图片皮肤 / 写实立绘 / 图片猫 / 透明 PNG 桌宠”时才走路线 B
 5. 参数化几何猫路线（仅猫，默认）：
    - 调用 `get_cat_schema`
-   - 分析毛色、耳尖、鼻尖、瞳色/异瞳、花纹/斑块、键盘高亮色
+   - 分析毛色、脸型/头宽/下颌、耳型/耳距、鼻型/嘴型/胡须、瞳色/异瞳/眼型、花纹/斑块、键盘高亮色
+   - 将照片形状差异映射到上游几何字段：`faceShape` / `headWidth` / `jawSquareness` / `earShape` / `eyeScale` / `noseShape` / `mouthShape` / `whiskerLength` 等
    - 生成 `CatSkinConfig` JSON，不生成透明 PNG 或写实立绘
    - `npm run cat:validate -- cat.json`
    - `npm run cat:upsert -- cat.json`

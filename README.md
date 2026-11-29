@@ -176,7 +176,7 @@ KuroCat `v4.0.0+` 单文件程序原生内置 **Stdio** 与 **本机 Streamable 
 
 项目内置 `skills/My-Cat`，供 CodeBuddy / 豆包 / Claude / Cursor 等 Agent 使用，支持两条路线：
 
-1. **参数化几何猫（仅猫，默认路线）**：照片 → `get_cat_schema` → `CatSkinConfig` JSON → MCP `upsert_cat(activate:true)` 热切换，无需重启。照片只用于分析毛色、花纹、瞳色、脸型和键盘高亮色，最终生成的是与作者风格一致的几何猫，不是写实立绘。
+1. **参数化几何猫（仅猫，默认路线）**：照片 → `get_cat_schema` → `CatSkinConfig` JSON → MCP `upsert_cat(activate:true)` 热切换，无需重启。照片只用于分析毛色、脸型/头宽/下颌、耳型/耳距、鼻型/嘴型/胡须、瞳色/异瞳/眼型、花纹/斑块和键盘高亮色，并映射到上游 v5.1.3+ 几何字段。最终生成的是与作者风格一致的几何猫，不是写实立绘。
 2. **真实图片皮肤（仅显式要求照片级还原时）**：照片/生图 → **224×278 RGBA PNG（透明背景）** → MCP `import_image_pet` / `import_image_cat`。只有用户明确说“照片级还原 / 真实图片皮肤 / 写实立绘 / 图片猫 / 透明 PNG 桌宠”时才启用。
 
 KuroCat 已运行且 MCP 已开启时，无需安装或重启，直接走本机 MCP：

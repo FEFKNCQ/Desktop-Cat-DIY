@@ -42,7 +42,30 @@ KuroCat 支持两种皮肤：
 | `noseColor` / `mouthColor` / `blushColor` / `whiskerColor` | string | 面部 |
 | `armColor` / `pawColor` / `pawOutlineColor` / `armCreaseColor` | string | 爪子 |
 | `accentColor` / `accentSideColor` | string | 键盘/鼠标高亮 |
-| `spots` | array | 自定义斑点，最多 8 个 |
+| `spots` | array | 自定义斑点，最多 16 个 |
+
+### 几何轮廓字段（对齐上游 v5.1.3+）
+
+这些字段只作用于参数化几何猫，对图片皮肤无效。所有数值字段都是可选，省略时回落到作者默认值。
+
+| 观察项 | 字段 | 合法值 / 范围 |
+|---|---|---|
+| 脸型 | `faceShape` | `round` / `square` / `wide` / `fox` / `oval` |
+| 头宽 | `headWidth` | `0.78..1.32`；`square` 默认 1.14，`wide` 默认 1.12，`fox` 默认 0.98，`oval` 默认 0.93 |
+| 下颌方正 | `jawSquareness` | `0..1`；方脸/藏狐脸用高值 |
+| 耳型 | `earShape` | `cat` / `round` / `tall` / `small` / `wide` / `folded` / `floppy` |
+| 耳朵大小与位置 | `earScale` / `earSpacing` / `earTilt` | `0.55..1.55` / `0.70..1.35` / `-0.45..0.65` |
+| 眼型 | `eyeScale` / `eyeAspect` / `eyeSpacing` / `eyeOffsetY` / `eyeTilt` / `eyeSquint` | 见 `get_cat_schema` |
+| 瞳孔 | `pupilShape` / `pupilScale` | `oval` / `round` / `slit` / `dot` / `star`；`0.40..1.45` |
+| 异瞳 | `rightEyeColorTop` / `rightEyeColorBottom` | CSS 颜色；省略时回落到左眼 |
+| 鼻型 | `noseShape` / `noseScale` / `noseOffsetY` | `cat` / `round` / `wide` / `small` / `none` |
+| 嘴型 | `mouthShape` / `mouthScale` / `mouthOffsetY` | `w` / `smile` / `flat` / `open` / `blep` / `none` |
+| 胡须 | `whiskerLength` | `0..1.60`，0 表示隐藏胡须 |
+| 眉毛 | `eyebrowStyle` / `eyebrowColor` | `none` / `soft` / `thick` / `angry` / `worried` |
+| 腮红 | `blushAlways` / `blushScale` | boolean / `0.50..1.60` |
+| 体型 | `bodyChubbiness` | `0.80..1.25` |
+
+别名：`tibetan-fox` / `fox-square` → `square`，`fennec` → `wide`，`scottish-fold` → `folded`，`bold` → `thick`。
 
 ### 照片观察映射（作者新说明）
 
@@ -51,11 +74,12 @@ KuroCat 支持两种皮肤：
 | 观察项 | 映射字段 |
 |---|---|
 | 毛色底色 | `furColor` / `furSecondaryColor` |
-| 耳尖、耳内 | `earTipColor` / `earInnerColor` / `earOuterColor` |
-| 鼻尖、嘴部、胡须 | `noseColor` / `mouthColor` / `whiskerColor` |
-| 瞳色、异瞳 | `eyeColorTop` / `eyeColorBottom` / `pupilColor`；左右眼不同可分两只眼分别记录 |
+| 头部轮廓、脸型、下巴 | `faceShape` / `headWidth` / `jawSquareness` |
+| 耳尖、耳内、耳型与耳距 | `earTipColor` / `earInnerColor` / `earOuterColor` / `earShape` / `earScale` / `earSpacing` / `earTilt` |
+| 鼻尖、嘴部、胡须 | `noseColor` / `mouthColor` / `whiskerColor` / `noseShape` / `mouthShape` / `whiskerLength` |
+| 瞳色、异瞳、眼型 | `eyeColorTop` / `eyeColorBottom` / `pupilColor` / `rightEyeColorTop` / `rightEyeColorBottom` / `eyeScale` / `eyeAspect` / `eyeSquint` |
 | 虎斑 / 三花 / 重点色 | `pattern` + `stripeColor` / `calicoPatchColor` / `maskColor` |
-| 斑块位置 | `spots`，最多 8 处 |
+| 斑块位置 | `spots`，最多 16 处 |
 | 键盘高亮色 | `accentColor` / `accentSideColor` |
 
 ### 花纹映射
@@ -88,7 +112,7 @@ KuroCat 支持两种皮肤：
 - head/body 的 `x/y`：`-1..1`
 - leftArm/rightArm 的 `x`：`0..1`，`y` 为侧向像素偏移
 - `rx/ry` 建议至少 2
-- 最多 8 个，3D 渲染会截断多余斑点
+- 最多 16 个，3D 渲染会截断多余斑点
 
 ### MCP 写入
 

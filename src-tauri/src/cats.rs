@@ -202,6 +202,66 @@ pub struct CatSkinConfig {
     #[serde(default)]
     pub accent_side_color: Option<String>,
 
+    // Upstream v5.1.3+ contour and full facial sculpting (params cats only)
+    #[serde(default)]
+    pub face_shape: Option<String>,
+    #[serde(default)]
+    pub head_width: Option<f64>,
+    #[serde(default)]
+    pub jaw_squareness: Option<f64>,
+    #[serde(default)]
+    pub ear_shape: Option<String>,
+    #[serde(default)]
+    pub ear_scale: Option<f64>,
+    #[serde(default)]
+    pub ear_spacing: Option<f64>,
+    #[serde(default)]
+    pub ear_tilt: Option<f64>,
+    #[serde(default)]
+    pub eye_squint: Option<f64>,
+    #[serde(default)]
+    pub eye_scale: Option<f64>,
+    #[serde(default)]
+    pub eye_aspect: Option<f64>,
+    #[serde(default)]
+    pub eye_spacing: Option<f64>,
+    #[serde(default)]
+    pub eye_offset_y: Option<f64>,
+    #[serde(default)]
+    pub eye_tilt: Option<f64>,
+    #[serde(default)]
+    pub pupil_shape: Option<String>,
+    #[serde(default)]
+    pub pupil_scale: Option<f64>,
+    #[serde(default)]
+    pub right_eye_color_top: Option<String>,
+    #[serde(default)]
+    pub right_eye_color_bottom: Option<String>,
+    #[serde(default)]
+    pub nose_shape: Option<String>,
+    #[serde(default)]
+    pub nose_scale: Option<f64>,
+    #[serde(default)]
+    pub nose_offset_y: Option<f64>,
+    #[serde(default)]
+    pub mouth_shape: Option<String>,
+    #[serde(default)]
+    pub mouth_scale: Option<f64>,
+    #[serde(default)]
+    pub mouth_offset_y: Option<f64>,
+    #[serde(default)]
+    pub whisker_length: Option<f64>,
+    #[serde(default)]
+    pub eyebrow_style: Option<String>,
+    #[serde(default)]
+    pub eyebrow_color: Option<String>,
+    #[serde(default)]
+    pub blush_always: Option<bool>,
+    #[serde(default)]
+    pub blush_scale: Option<f64>,
+    #[serde(default)]
+    pub body_chubbiness: Option<f64>,
+
     // Unique pet birthmarks / patches
     #[serde(default)]
     pub spots: Vec<CatSpot>,
@@ -279,8 +339,8 @@ fn read_png_header(path: &std::path::Path) -> Result<(u32, u32, u8, u8), String>
 }
 
 pub fn validate_image_asset(path: &std::path::Path, label: &str) -> Result<(), String> {
-    let meta = std::fs::metadata(path)
-        .map_err(|e| format!("Cannot read image '{}': {}", label, e))?;
+    let meta =
+        std::fs::metadata(path).map_err(|e| format!("Cannot read image '{}': {}", label, e))?;
     if !meta.is_file() {
         return Err(format!("Image '{}' is not a file", label));
     }
@@ -361,7 +421,10 @@ pub fn import_image_cat_files(
 
     let mut files: BTreeMap<String, String> = BTreeMap::new();
     for (expr, value) in obj {
-        if !matches!(expr.as_str(), "idle" | "blink" | "shy" | "happy" | "angry" | "curious") {
+        if !matches!(
+            expr.as_str(),
+            "idle" | "blink" | "shy" | "happy" | "angry" | "curious"
+        ) {
             return Err(format!(
                 "Unsupported image expression '{}'. Use idle, blink, shy, happy, angry, or curious.",
                 expr
@@ -384,8 +447,7 @@ pub fn import_image_cat_files(
     for (expr, source) in files {
         let filename = format!("{}.png", expr);
         let dest = dest_dir.join(&filename);
-        fs::copy(&source, &dest)
-            .map_err(|e| format!("Cannot copy '{}' image: {}", expr, e))?;
+        fs::copy(&source, &dest).map_err(|e| format!("Cannot copy '{}' image: {}", expr, e))?;
         asset_names.insert(expr, filename);
     }
 
@@ -882,12 +944,88 @@ pub fn all_cats() -> Vec<CatSkinConfig> {
     list
 }
 
+fn clamp_opt(value: &mut Option<f64>, lo: f64, hi: f64) {
+    if let Some(v) = value.as_mut() {
+        if !v.is_finite() {
+            *value = None;
+        } else {
+            *v = v.clamp(lo, hi);
+        }
+    }
+}
+
+fn normalize_choice(value: &mut Option<String>, allowed: &[&str]) {
+    if let Some(raw) = value.as_mut() {
+        let mut normalized = raw.trim().to_lowercase().replace('_', "-");
+        normalized = match normalized.as_str() {
+            "tibetan-fox" | "fox-square" => "square".to_string(),
+            "fennec" => "wide".to_string(),
+            "scottish-fold" => "folded".to_string(),
+            "bold" => "thick".to_string(),
+            other => other.to_string(),
+        };
+        if allowed.contains(&normalized.as_str()) {
+            *raw = normalized;
+        } else {
+            *value = None;
+        }
+    }
+}
+
+fn sanitize_geometry(cat: &mut CatSkinConfig) {
+    normalize_choice(
+        &mut cat.face_shape,
+        &["round", "square", "wide", "fox", "oval"],
+    );
+    normalize_choice(
+        &mut cat.ear_shape,
+        &["cat", "round", "tall", "small", "wide", "folded", "floppy"],
+    );
+    normalize_choice(
+        &mut cat.pupil_shape,
+        &["oval", "round", "slit", "dot", "star"],
+    );
+    normalize_choice(
+        &mut cat.nose_shape,
+        &["cat", "round", "wide", "small", "none"],
+    );
+    normalize_choice(
+        &mut cat.mouth_shape,
+        &["w", "smile", "flat", "open", "blep", "none"],
+    );
+    normalize_choice(
+        &mut cat.eyebrow_style,
+        &["none", "soft", "thick", "angry", "worried"],
+    );
+
+    clamp_opt(&mut cat.head_width, 0.78, 1.32);
+    clamp_opt(&mut cat.jaw_squareness, 0.0, 1.0);
+    clamp_opt(&mut cat.ear_scale, 0.55, 1.55);
+    clamp_opt(&mut cat.ear_spacing, 0.70, 1.35);
+    clamp_opt(&mut cat.ear_tilt, -0.45, 0.65);
+    clamp_opt(&mut cat.eye_squint, 0.0, 0.75);
+    clamp_opt(&mut cat.eye_scale, 0.55, 1.45);
+    clamp_opt(&mut cat.eye_aspect, 0.60, 1.40);
+    clamp_opt(&mut cat.eye_spacing, 0.72, 1.35);
+    clamp_opt(&mut cat.eye_offset_y, -1.0, 1.0);
+    clamp_opt(&mut cat.eye_tilt, -0.50, 0.50);
+    clamp_opt(&mut cat.pupil_scale, 0.40, 1.45);
+    clamp_opt(&mut cat.nose_scale, 0.50, 1.80);
+    clamp_opt(&mut cat.nose_offset_y, -1.0, 1.0);
+    clamp_opt(&mut cat.mouth_scale, 0.55, 1.70);
+    clamp_opt(&mut cat.mouth_offset_y, -1.0, 1.0);
+    clamp_opt(&mut cat.whisker_length, 0.0, 1.60);
+    clamp_opt(&mut cat.blush_scale, 0.50, 1.60);
+    clamp_opt(&mut cat.body_chubbiness, 0.80, 1.25);
+}
+
 pub fn upsert_custom_cat(mut cat: CatSkinConfig) -> Result<CatSkinConfig, String> {
     cat.id = sanitize_cat_id(&cat.id);
     if cat.name.trim().is_empty() {
         cat.name = cat.id.clone();
     }
     cat.builtin = false;
+    sanitize_geometry(&mut cat);
 
     let mut custom = load_custom_cats();
     if let Some(existing) = custom.iter_mut().find(|c| c.id == cat.id) {
@@ -939,7 +1077,26 @@ pub fn cat_schema_guide() -> serde_json::Value {
             "calico": "Creamy white base with asymmetric warm orange & dark espresso patches (uses furColor + maskColor + calicoPatchColor)",
             "siamese": "Creamy body with dark seal/chocolate face mask, dark ears, dark paws, dark tail, sapphire eyes"
         },
-        "spotsGuide": "Optional array of unique pet markings (spots) on 'head', 'body', 'leftArm', or 'rightArm'. For head/body: x and y are normalized (-1..1). For leftArm/rightArm: x is 0..1 from shoulder to paw, y is lateral offset in px.",
+        "contourOptions": {
+            "faceShape": "round / square / wide / fox / oval. Aliases: tibetan-fox, fox-square -> square; fennec -> wide.",
+            "headWidth": "0.78..1.32; default derived from faceShape (square 1.14, wide 1.12, fox 0.98, oval 0.93, round 1.0).",
+            "jawSquareness": "0..1; flatter box cheeks for square/wide faces.",
+            "earShape": "cat / round / tall / small / wide / folded / floppy. Aliases: scottish-fold -> folded.",
+            "earScale": "0.55..1.55; earSpacing 0.70..1.35; earTilt -0.45..0.65 radians.",
+            "bodyChubbiness": "0.80..1.25; scales torso width independently from head width."
+        },
+        "facialFeatureOptions": {
+            "eyeScale": "0.55..1.45; eyeAspect 0.60..1.40; eyeSpacing 0.72..1.35; eyeOffsetY -1..1; eyeTilt -0.50..0.50.",
+            "eyeSquint": "0..0.75 permanent half-lidded look; useful for Tibetan fox / sleepy faces.",
+            "pupilShape": "oval / round / slit / dot / star; pupilScale 0.40..1.45.",
+            "rightEyeColorTop / rightEyeColorBottom": "Independent iris colors for heterochromia; fall back to left eye colors.",
+            "noseShape": "cat / round / wide / small / none; noseScale 0.50..1.80; noseOffsetY -1..1.",
+            "mouthShape": "w / smile / flat / open / blep / none; mouthScale 0.55..1.70; mouthOffsetY -1..1.",
+            "whiskerLength": "0..1.60; 0 hides whiskers for non-cat animals.",
+            "eyebrowStyle": "none / soft / thick / angry / worried; alias bold -> thick; eyebrowColor is CSS color.",
+            "blushAlways": "boolean; blushScale 0.50..1.60."
+        },
+        "spotsGuide": "Optional array of unique pet markings (spots) on 'head', 'body', 'leftArm', or 'rightArm', up to 16 spots. For head/body: x and y are normalized (-1..1). For leftArm/rightArm: x is 0..1 from shoulder to paw, y is lateral offset in px.",
         "examples": {
             "orangeTabby": {
                 "id": "orange-tabby",
@@ -963,6 +1120,35 @@ pub fn cat_schema_guide() -> serde_json::Value {
                 "blushColor": "#f596a2",
                 "armColor": "#f2a452",
                 "pawColor": "#fdf6e8",
+                "accentColor": "#ffb347",
+                "accentSideColor": "#cc7a16"
+            },
+            "tibetanFoxOddEye": {
+                "id": "tibetan-fox-odd-eye",
+                "name": "藏狐异瞳猫",
+                "pattern": "solid",
+                "furColor": "#c8793f",
+                "furSecondaryColor": "#a95c2c",
+                "outlineColor": "#5a3320",
+                "earOuterColor": "#a95c2c",
+                "earTipColor": "#5a3320",
+                "eyeColorTop": "#ffd166",
+                "eyeColorBottom": "#8c5a24",
+                "rightEyeColorTop": "#7ec8e3",
+                "rightEyeColorBottom": "#3a7fa5",
+                "faceShape": "square",
+                "headWidth": 1.14,
+                "jawSquareness": 0.88,
+                "earShape": "small",
+                "earScale": 0.82,
+                "earSpacing": 1.10,
+                "eyeSquint": 0.34,
+                "eyeSpacing": 1.08,
+                "pupilShape": "slit",
+                "noseShape": "wide",
+                "mouthShape": "flat",
+                "whiskerLength": 0.75,
+                "eyebrowStyle": "angry",
                 "accentColor": "#ffb347",
                 "accentSideColor": "#cc7a16"
             },

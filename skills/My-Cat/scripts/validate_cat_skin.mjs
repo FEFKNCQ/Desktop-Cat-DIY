@@ -11,17 +11,38 @@ const COLOR_FIELDS = [
   'furColor', 'furSecondaryColor', 'outlineColor', 'legLineColor', 'maskColor',
   'foreheadBridgeColor', 'flankColor', 'bellyBibColor', 'stripeColor', 'calicoPatchColor',
   'earOuterColor', 'earTipColor', 'earInnerColor', 'earTuftColor', 'tailColor', 'tailTipColor',
-  'eyeColorTop', 'eyeColorBottom', 'pupilColor', 'eyeRimColor', 'squintColor', 'squintGlowColor',
-  'noseColor', 'mouthColor', 'blushColor', 'whiskerColor', 'armColor', 'pawColor',
-  'pawOutlineColor', 'armCreaseColor', 'accentColor', 'accentSideColor'
+  'eyeColorTop', 'eyeColorBottom', 'rightEyeColorTop', 'rightEyeColorBottom', 'pupilColor',
+  'eyeRimColor', 'squintColor', 'squintGlowColor', 'noseColor', 'mouthColor', 'blushColor',
+  'whiskerColor', 'eyebrowColor', 'armColor', 'pawColor', 'pawOutlineColor', 'armCreaseColor',
+  'accentColor', 'accentSideColor'
 ];
 
 const BOOL_FIELDS = [
-  'builtin', 'tailFluffy', 'tailStripes', 'eyeCatchlight'
+  'builtin', 'tailFluffy', 'tailStripes', 'eyeCatchlight', 'blushAlways'
 ];
 
+const NUMERIC_FIELDS = {
+  headWidth: [0.78, 1.32], jawSquareness: [0, 1], earScale: [0.55, 1.55],
+  earSpacing: [0.70, 1.35], earTilt: [-0.45, 0.65], eyeSquint: [0, 0.75],
+  eyeScale: [0.55, 1.45], eyeAspect: [0.60, 1.40], eyeSpacing: [0.72, 1.35],
+  eyeOffsetY: [-1, 1], eyeTilt: [-0.50, 0.50], pupilScale: [0.40, 1.45],
+  noseScale: [0.50, 1.80], noseOffsetY: [-1, 1], mouthScale: [0.55, 1.70],
+  mouthOffsetY: [-1, 1], whiskerLength: [0, 1.60], blushScale: [0.50, 1.60],
+  bodyChubbiness: [0.80, 1.25]
+};
+
+const ENUM_FIELDS = {
+  faceShape: ['round', 'square', 'wide', 'fox', 'oval'],
+  earShape: ['cat', 'round', 'tall', 'small', 'wide', 'folded', 'floppy'],
+  pupilShape: ['oval', 'round', 'slit', 'dot', 'star'],
+  noseShape: ['cat', 'round', 'wide', 'small', 'none'],
+  mouthShape: ['w', 'smile', 'flat', 'open', 'blep', 'none'],
+  eyebrowStyle: ['none', 'soft', 'thick', 'angry', 'worried']
+};
+
 const KNOWN_FIELDS = new Set([
-  'id', 'name', 'emoji', ...COLOR_FIELDS, ...BOOL_FIELDS, 'pattern', 'spots', 'kind', 'imageSkin'
+  'id', 'name', 'emoji', ...COLOR_FIELDS, ...BOOL_FIELDS, ...Object.keys(NUMERIC_FIELDS),
+  ...Object.keys(ENUM_FIELDS), 'pattern', 'spots', 'kind', 'imageSkin'
 ]);
 
 const HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
@@ -99,6 +120,28 @@ function validateOne(cat, index) {
     }
   }
 
+  for (const [field, [lo, hi]] of Object.entries(NUMERIC_FIELDS)) {
+    const value = cat[field];
+    if (value === undefined) continue;
+    if (typeof value !== 'number' || !Number.isFinite(value) || value < lo || value > hi) {
+      errors.push(`${field} 必须是 ${lo}..${hi} 的有限数字`);
+    }
+  }
+
+  for (const [field, allowed] of Object.entries(ENUM_FIELDS)) {
+    const value = cat[field];
+    if (value === undefined) continue;
+    const aliases = {
+      faceShape: { 'tibetan-fox': 'square', 'fox-square': 'square' },
+      earShape: { 'scottish-fold': 'folded' },
+      eyebrowStyle: { bold: 'thick' }
+    };
+    const normalized = aliases[field]?.[String(value).toLowerCase()] || String(value).toLowerCase();
+    if (!allowed.includes(normalized)) {
+      errors.push(`${field} 必须是 ${allowed.join(' / ')} 之一`);
+    }
+  }
+
   if (cat.builtin === true) {
     warnings.push('builtin: true 是内置猫标记，自定义猫通常不要设置');
   }
@@ -159,8 +202,8 @@ function validateOne(cat, index) {
   if (cat.spots !== undefined && !Array.isArray(cat.spots)) {
     errors.push('spots 必须是数组');
   } else if (Array.isArray(cat.spots)) {
-    if (cat.spots.length > 8) {
-      errors.push(`spots 最多 8 个，当前 ${cat.spots.length} 个；3D 渲染会截断多余斑点`);
+    if (cat.spots.length > 16) {
+      errors.push(`spots 最多 16 个，当前 ${cat.spots.length} 个；3D 渲染会截断多余斑点`);
     }
     cat.spots.forEach((spot, i) => {
       const label = `spots[${i}]`;

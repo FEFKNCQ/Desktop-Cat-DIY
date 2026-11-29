@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { CatSkinConfig, CatSpot } from './catSkins';
 
-const MAX_CUSTOM_SPOTS = 8;
+const MAX_CUSTOM_SPOTS = 16;
 
 export type RenderStyle3D = '3d' | '2d';
 
