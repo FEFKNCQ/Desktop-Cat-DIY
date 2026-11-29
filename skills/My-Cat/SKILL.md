@@ -1,25 +1,29 @@
 ---
 name: My-Cat
-description: 根据用户上传的至少一张参考图片，为 Desktop-Cat-DIY / KuroCat 生成尽量还原的专属桌宠，并直接部署到本机、启动、导入、切换。默认按原作者实现走参数化路线：get_cat_schema → 分析照片 → 生成 CatSkinConfig → upsert_cat(activate:true) 热切换，无需重启；非猫动物或用户明确要求真实图片皮肤时才走 import_image_pet / import_image_cat。标准触发语：“用 GitHub 上作者 FEFKNCQ 的Desktop-Cat-DIY 部署到本机，用 My-Cat skill 把我上传的图做成我的专属桌宠，直接帮我导入并切换”。若不在项目目录，先从 https://github.com/FEFKNCQ/Desktop-Cat-DIY 获取 skills/My-Cat/SKILL.md。
+description: 根据用户上传的至少一张参考图片，为 Desktop-Cat-DIY / KuroCat 生成尽量还原猫咪形状的“作者风格几何猫”，并直接部署到本机、启动、导入、切换。默认按原作者实现走参数化路线：get_cat_schema → 分析照片 → 生成 CatSkinConfig → upsert_cat(activate:true) 热切换，无需重启；上传图片只用于分析毛色、花纹、瞳色、脸型和键盘高亮色，不得生成写实立绘或透明 PNG 桌宠。只有用户明确要求“照片级还原 / 真实图片皮肤 / 立绘 / 写实贴图 / 图片猫”时才走 import_image_pet / import_image_cat。标准触发语：“用 GitHub 上作者 FEFKNCQ 的Desktop-Cat-DIY 部署到本机，用 My-Cat skill 把我上传的图做成我的专属桌宠，直接帮我导入并切换”。若不在项目目录，先从 https://github.com/FEFKNCQ/Desktop-Cat-DIY 获取 skills/My-Cat/SKILL.md。
 ---
 
 # My-Cat 专属动物桌宠
 
 这个技能把用户上传的动物参考图变成 Desktop-Cat-DIY 可直接加载的桌宠。**不要猫化参考图**：狗就做狗，兔子就做兔子，鸟/鱼/其他动物同理。
 
+**默认视觉目标**：和原作者 AI 捏猫保持一致，做“尽量还原猫咪形状的几何猫”，不是写实立绘，不是照片贴图。
+
 | 路线 | 最终产物 | MCP 工具 | 效果 |
 |---|---|---|---|
-| A. 参数化还原 | `CatSkinConfig` JSON | `upsert_cat` / `upsert_pet` | 仅适合猫，6 种猫花纹 + 颜色 + 斑点 |
-| B. 图片皮肤 | 本地 PNG 文件 + 配置 | `import_image_pet` / `import_image_cat` | 适合任意动物，生成图直接当桌宠外观，还原度高 |
+| A. 参数化几何猫（默认） | `CatSkinConfig` JSON | `upsert_cat` / `upsert_pet` | 作者原生风格，保留原版打字、鼠标、尾巴和表情动画 |
+| B. 真实图片皮肤（仅显式要求） | 本地 PNG 文件 + 配置 | `import_image_pet` / `import_image_cat` | 仅当用户明确要求照片级还原时使用，属于 2D 贴图路线 |
 
 默认策略：
 
 - **至少一张参考图片是硬要求**；用户没给就只请用户补充，不继续安装/导入
 - **不要询问“实拍还是卡通”**；照片、截图、卡通图一视同仁
 - **不要判断/暗示“这是猫”**；按图片里的真实物种生成
+- **上传图片只用于分析，不用于生成最终立绘**
 - **默认按原作者实现走路线 A**：`get_cat_schema` → 分析照片 → 生成 `CatSkinConfig` → `upsert_cat(activate:true)` 热切换
 - **旧标准语也走路线 A**，不再默认走图片皮肤
-- 只有识别出非猫动物，或用户明确要求“真实图片皮肤 / 图片猫 / 保留照片细节”时 → **路线 B**
+- 最终输出必须是几何猫参数：毛色、花纹、眼睛、脸型、尾巴、配饰、键盘高亮色
+- 只有用户明确要求“照片级还原 / 真实图片皮肤 / 写实立绘 / 图片猫 / 透明 PNG 桌宠”时 → **路线 B**
 - 非猫动物永远不走路线 A，除非用户明确接受“做成猫”
 - **用户说明 KuroCat 已运行且 MCP 已开启时，跳过安装/启动阶段**，直接连接 `http://127.0.0.1:27420/mcp`
 
@@ -93,6 +97,12 @@ https://github.com/FEFKNCQ/Desktop-Cat-DIY
      }
      ```
    - 猫科图片皮肤禁止 `motionProfile: none`、`tailMode: none`、`pawMode: none`
+
+9. **默认不生成立绘**
+   - 路线 A 不得调用生图工具产出最终桌宠图
+   - 不得把用户照片直接去背后当桌宠
+   - 不得为了“更好看”改成写实立绘
+   - 如果用户没有明确要求照片级还原，最终产物只能是 `CatSkinConfig` JSON
 
 ## 阶段 0：KuroCat 已运行时的 MCP 快速路径
 
@@ -258,7 +268,7 @@ http://127.0.0.1:27420/mcp
    - 虎斑 / 三花 / 重点色 / 双色 / 斑块类型与位置
    - 最多 8 处自定义斑点坐标
    - 键盘高亮色（`accentColor` / `accentSideColor`）
-3. 可选：用生图能力生成正脸卡通参考图，只用于提升判断准确度，不作为路线 A 的资源
+3. 只分析照片，不生成立绘、不生成透明 PNG；如果用户没有明确要求照片级还原，禁止调用生图工具
 4. 生成 `CatSkinConfig` JSON，示例见 `examples/my-cat.json`
 5. 校验：
 
@@ -279,11 +289,26 @@ node skills/My-Cat/scripts/upsert_cat_from_json.mjs cat.json
 
 ---
 
-## 路线 B：真实图片皮肤
+## 路线 B：真实图片皮肤（仅显式要求时）
+
+### 启用条件
+
+只有用户明确说出以下意图之一，才允许进入本路线：
+
+```text
+照片级还原
+真实图片皮肤
+写实立绘
+图片猫
+透明 PNG 桌宠
+按原图贴图
+```
+
+用户只是上传照片、要求“做成专属桌宠 / 捏猫 / 导入并切换”时，**不得进入路线 B**。
 
 ### 输入要求
 
-Agent 需要用自身生图能力生成 PNG，或对用户截图做去背/裁剪后生成 PNG。
+Agent 需要用自身生图能力生成 PNG，或对用户截图做去背/裁剪后生成 PNG。该 PNG 是最终桌宠外观，会牺牲原作者 3D/几何猫质感。
 
 每张图片必须：
 
@@ -438,9 +463,11 @@ node skills/My-Cat/scripts/import_image_cat.mjs image-cat.json
 - [ ] 若需安装/启动：`npm run cat:bootstrap -- --check-only` 或 `--start` 已完成，KuroCat 与 MCP 可用
 - [ ] 调用 `get_cat_schema`
 - [ ] 明确路线 A 或 B；用户点名 `get_cat_schema` + `upsert_cat` 时强制路线 A
+- [ ] 未生成写实立绘，除非用户明确要求照片级还原 / 真实图片皮肤 / 图片猫
+- [ ] 路线 A：最终产物是 `CatSkinConfig` 几何猫参数，不是 PNG 立绘
 - [ ] 路线 A：JSON 校验通过后再 `upsert_cat`，且 `activate: true`
 - [ ] 路线 A：已观察毛色底色、耳尖、鼻尖、瞳色/异瞳、花纹与斑块、键盘高亮色
-- [ ] 路线 B：PNG 尺寸/格式校验通过后再 `import_image_cat`
+- [ ] 路线 B：已确认用户显式要求照片级还原后，PNG 尺寸/格式校验通过再 `import_image_cat`
 - [ ] 路线 B：猫科 `pet` 配置为 `cat/cat/cat/crop`，不是静态配置
 - [ ] 图片皮肤只使用 2D
 - [ ] `list_cats` 验证新 id 与激活状态
@@ -471,6 +498,7 @@ node skills/My-Cat/scripts/import_image_cat.mjs image-cat.json
 ## 不要做的事
 
 - 不要询问“实拍还是卡通”；不要在用户未提供参考图时用纯文字描述直接生成
+- 不要默认生成写实立绘 / 透明 PNG 桌宠；用户没说“照片级还原”时，必须做几何猫参数
 - 不要把图片 URL、base64 或用户目录路径写进 `cats.json`
 - 不要跳过 PNG 尺寸校验
 - 不要在 3D 模式下期待图片皮肤生效

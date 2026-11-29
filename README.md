@@ -32,7 +32,7 @@ Agent 可读取本仓库的 `AGENTS.md` 自动执行。请上传**至少一张�
 用 GitHub 上作者 FEFKNCQ 的Desktop-Cat-DIY 部署到本机，用 My-Cat skill 把我上传的图做成我的专属桌宠，直接帮我导入并切换
 ```
 
-不需要说明“实拍还是卡通”，Agent 会默认按原作者实现处理：**get_cat_schema → 分析照片 → 生成 CatSkinConfig → upsert_cat(activate:true) 热切换 → list_cats 验证**；非猫动物或明确要求图片皮肤时才走 224×278 透明 PNG 路线。未提供参考图时，Agent 只会要求你补充图片。
+不需要说明“实拍还是卡通”，Agent 会默认按原作者实现处理：**get_cat_schema → 分析照片 → 生成 CatSkinConfig → upsert_cat(activate:true) 热切换 → list_cats 验证**。上传照片只用于分析，默认生成尽量还原猫咪形状的几何猫，不生成写实立绘；只有明确要求照片级还原时才走 224×278 透明 PNG 路线。未提供参考图时，Agent 只会要求你补充图片。
 
 > 注意：请使用从 main 源码构建的版本或 **v5.2.7+** 安装包。旧 v5.1.0 安装包的 MCP 没有图片导入工具，无法导入图片皮肤。
 
@@ -176,8 +176,8 @@ KuroCat `v4.0.0+` 单文件程序原生内置 **Stdio** 与 **本机 Streamable 
 
 项目内置 `skills/My-Cat`，供 CodeBuddy / 豆包 / Claude / Cursor 等 Agent 使用，支持两条路线：
 
-1. **参数化还原（仅猫，默认路线）**：照片 → `get_cat_schema` → `CatSkinConfig` JSON → MCP `upsert_cat(activate:true)` 热切换，无需重启
-2. **真实图片皮肤（任意动物，按需启用）**：照片/生图 → **224×278 RGBA PNG（透明背景）** → MCP `import_image_pet` / `import_image_cat`
+1. **参数化几何猫（仅猫，默认路线）**：照片 → `get_cat_schema` → `CatSkinConfig` JSON → MCP `upsert_cat(activate:true)` 热切换，无需重启。照片只用于分析毛色、花纹、瞳色、脸型和键盘高亮色，最终生成的是与作者风格一致的几何猫，不是写实立绘。
+2. **真实图片皮肤（仅显式要求照片级还原时）**：照片/生图 → **224×278 RGBA PNG（透明背景）** → MCP `import_image_pet` / `import_image_cat`。只有用户明确说“照片级还原 / 真实图片皮肤 / 写实立绘 / 图片猫 / 透明 PNG 桌宠”时才启用。
 
 KuroCat 已运行且 MCP 已开启时，无需安装或重启，直接走本机 MCP：
 

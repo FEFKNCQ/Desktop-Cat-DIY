@@ -63,18 +63,21 @@ https://github.com/FEFKNCQ/Desktop-Cat-DIY
    - 没有图片：请用户至少上传一张，不继续安装/导入
    - 有至少一张：不要追问“实拍还是卡通”，默认尽量还原参考图
    - 识别图片里的动物种类；不要强制按猫处理
-   - 默认走作者路线 A（参数化猫）；非猫动物或用户明确要求图片皮肤时才走路线 B
-5. 图片皮肤路线：
-   - 生成或处理为 **224×278、8-bit RGB/RGBA PNG、透明背景**
-   - 生图提示词必须写明“不要猫化，是什么动物就做什么动物”
-   - 至少生成 `idle`，可选 `blink` / `shy` / `happy` / `angry` / `curious`
-   - 根据动物填写 `pet.petType` / `motionProfile` / `tailMode` / `pawMode`；狗用 `dog/wag/crop`，鸟鱼等用 `generic/none/none`
-   - 写 `image-cat.json` 或 `image-dog.json`
-   - `npm run cat:import-image -- image-cat.json`
-6. 参数化路线（仅猫）：
-   - 生成 `CatSkinConfig` JSON
+   - 默认走作者路线 A（参数化几何猫）；照片只用于分析，不用于生成立绘
+   - 只有用户明确要求“照片级还原 / 真实图片皮肤 / 写实立绘 / 图片猫 / 透明 PNG 桌宠”时才走路线 B
+5. 参数化几何猫路线（仅猫，默认）：
+   - 调用 `get_cat_schema`
+   - 分析毛色、耳尖、鼻尖、瞳色/异瞳、花纹/斑块、键盘高亮色
+   - 生成 `CatSkinConfig` JSON，不生成透明 PNG 或写实立绘
    - `npm run cat:validate -- cat.json`
    - `npm run cat:upsert -- cat.json`
+6. 图片皮肤路线（仅在用户显式要求照片级还原时）：
+   - 生成或处理为 **224×278、8-bit RGBA PNG、透明背景**
+   - 生图提示词必须写明“不要猫化，是什么动物就做什么动物”
+   - 至少生成 `idle`，可选 `blink` / `shy` / `happy` / `angry` / `curious`
+   - 根据动物填写 `pet.petType` / `motionProfile` / `tailMode` / `pawMode`；猫用 `cat/cat/cat/crop`，狗用 `dog/dog/wag/crop`，鸟鱼等用 `generic/none/none`
+   - 写 `image-cat.json` 或 `image-dog.json`
+   - `npm run cat:import-image -- image-cat.json`
 7. 调用 MCP `list_pets` / `list_cats` 验证新 ID 与激活状态
 8. 确认切换成功后向用户报告：桌宠名称、ID、使用路线、是否切换成功。系统托盘头像会由程序自动生成并切换，Agent 不需要额外调用图标命令；桌面快捷方式和 EXE 图标不会随运行时改变
 
@@ -83,6 +86,7 @@ https://github.com/FEFKNCQ/Desktop-Cat-DIY
 - 参考图片至少一张；不足时只请求补充图片，不要询问“实拍还是卡通”
 - 默认按“尽量还原参考图”处理，不因为图片风格是实拍或卡通而改变流程
 - 桌宠必须保留打字、鼠标、尾巴和身体动作；不能只做表情包
+- 默认视觉目标是原作者风格的几何猫；上传照片只用于参数分析，不生成写实立绘或透明 PNG 桌宠
 - 用户点名 `get_cat_schema` + `upsert_cat` 时，强制路线 A，且 `activate: true`，无需重启
 - 不允许把非猫动物猫化；禁止添加参考图不存在的猫耳、猫尾、猫花纹
 - Agent 必须能操作本机并访问本地文件，否则只能给出命令，不能声称已安装/切换
