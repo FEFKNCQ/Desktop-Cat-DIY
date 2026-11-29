@@ -44,6 +44,20 @@ KuroCat 支持两种皮肤：
 | `accentColor` / `accentSideColor` | string | 键盘/鼠标高亮 |
 | `spots` | array | 自定义斑点，最多 8 个 |
 
+### 照片观察映射（作者新说明）
+
+按用户照片逐项确认，不要只看主色：
+
+| 观察项 | 映射字段 |
+|---|---|
+| 毛色底色 | `furColor` / `furSecondaryColor` |
+| 耳尖、耳内 | `earTipColor` / `earInnerColor` / `earOuterColor` |
+| 鼻尖、嘴部、胡须 | `noseColor` / `mouthColor` / `whiskerColor` |
+| 瞳色、异瞳 | `eyeColorTop` / `eyeColorBottom` / `pupilColor`；左右眼不同可分两只眼分别记录 |
+| 虎斑 / 三花 / 重点色 | `pattern` + `stripeColor` / `calicoPatchColor` / `maskColor` |
+| 斑块位置 | `spots`，最多 8 处 |
+| 键盘高亮色 | `accentColor` / `accentSideColor` |
+
 ### 花纹映射
 
 | pattern | 适用照片 |

@@ -177,19 +177,31 @@ KuroCat `v4.0.0+` 单文件程序原生内置 **Stdio** 与 **本机 Streamable 
 项目内置 `skills/My-Cat`，供 CodeBuddy / 豆包 / Claude / Cursor 等 Agent 使用，支持两条路线：
 
 1. **参数化还原（仅猫）**：照片 → `CatSkinConfig` JSON → MCP `upsert_cat` / `upsert_pet`
-2. **真实图片皮肤（任意动物）**：照片/生图 → **224×278 RGB/RGBA PNG（透明背景）** → MCP `import_image_pet` / `import_image_cat`
+2. **真实图片皮肤（任意动物）**：照片/生图 → **224×278 RGBA PNG（透明背景）** → MCP `import_image_pet` / `import_image_cat`
+
+KuroCat 已运行且 MCP 已开启时，无需安装或重启，直接走本机 MCP：
+
+```text
+请看我发给你的这张我家毛孩子的照片，帮我把它定制成一只专属 KuroCat 桌面宠物并立刻切换上桌：
+1. 本机 KuroCat 正在运行，已默认开启跨平台本地 MCP 服务（http://127.0.0.1:27420/mcp，Win / Mac / Linux 通用）；若当前客户端尚未接入 MCP，请直接向 POST http://127.0.0.1:27420/mcp 发送标准 JSON-RPC 2.0 请求调用工具（或先帮我配置后调用）。
+2. 先调用 get_cat_schema 获取最新皮肤参数；再观察照片里的毛色底色、耳尖与鼻尖、瞳色（含异瞳）、虎斑/三花/斑块位置及键盘高亮色。
+3. 调用 upsert_cat（设置 activate: true）保存并自动切换上桌（无需重启）；完成后告诉我名字、ID 与还原细节，方便我继续微调！
+```
 
 ```bash
-# 先检查/启动 KuroCat 并等待 MCP 就绪
-npm run cat:bootstrap -- --check-only
-npm run cat:bootstrap -- --start
+# KuroCat 已运行时：直接获取最新 schema
+npm run cat:schema
 
-# 路线 A：参数化 JSON
+# 路线 A：参数化 JSON，默认 activate:true，无需重启
 npm run cat:validate -- skills/My-Cat/examples/my-cat.json
 npm run cat:upsert -- skills/My-Cat/examples/my-cat.json
 
-# 路线 B：图片皮肤（先准备 224x278 PNG）
+# 路线 B：图片皮肤（先准备 224x278 透明 RGBA PNG）
 npm run cat:import-image -- skills/My-Cat/examples/image-cat.json
+
+# 仅当需要安装/启动时
+npm run cat:bootstrap -- --check-only
+npm run cat:bootstrap -- --start
 ```
 
 图片皮肤会复制到 `%APPDATA%\kuro-cat-pet\cat-images\<id>\`，只支持 2D 渲染；`delete_cat` 会同步删除图片目录。

@@ -1,6 +1,6 @@
 ---
 name: My-Cat
-description: 根据用户上传的至少一张参考图片，为 Desktop-Cat-DIY / KuroCat 生成尽量还原的专属动物桌宠，并直接部署到本机、启动、导入、切换。支持猫、狗、兔子、鸟、鱼、其他动物或卡通动物；是什么动物就做什么动物，不要猫化。支持参数化还原（仅猫）和真实图片皮肤（224x278 透明 PNG + import_image_pet / import_image_cat）。标准触发语：“用 GitHub 上作者 FEFKNCQ 的Desktop-Cat-DIY 部署到本机，用 My-Cat skill 把我上传的图做成我的专属桌宠，直接帮我导入并切换”。若不在项目目录，先从 https://github.com/FEFKNCQ/Desktop-Cat-DIY 获取 skills/My-Cat/SKILL.md。
+description: 根据用户上传的至少一张参考图片，为 Desktop-Cat-DIY / KuroCat 生成尽量还原的专属动物桌宠，并直接部署到本机、启动、导入、切换。支持猫、狗、兔子、鸟、鱼、其他动物或卡通动物；是什么动物就做什么动物，不要猫化。支持参数化还原（仅猫）和真实图片皮肤（224x278 透明 PNG + import_image_pet / import_image_cat）。当用户说“KuroCat 已运行、MCP 已开启、先 get_cat_schema 再 upsert_cat、activate:true 立刻切换上桌、告诉我名字 ID 和还原细节”时，直接走本机 MCP 快速路径，不安装、不重启。标准触发语：“用 GitHub 上作者 FEFKNCQ 的Desktop-Cat-DIY 部署到本机，用 My-Cat skill 把我上传的图做成我的专属桌宠，直接帮我导入并切换”。若不在项目目录，先从 https://github.com/FEFKNCQ/Desktop-Cat-DIY 获取 skills/My-Cat/SKILL.md。
 ---
 
 # My-Cat 专属动物桌宠
@@ -20,20 +20,33 @@ description: 根据用户上传的至少一张参考图片，为 Desktop-Cat-DIY
 - 默认按“尽量还原参考图”执行 → **路线 B（图片皮肤）**
 - 只有用户明确说“只要配色花纹 / 参数化 / 卡通一点 / 快一点”且参考图是猫 → **路线 A**
 - 非猫动物永远不走路线 A，除非用户明确接受“做成猫”
+- **用户明确点名 `get_cat_schema` + `upsert_cat` 时，路线覆盖规则失效：直接走路线 A**，即使同时上传了照片
+- **用户说明 KuroCat 已运行且 MCP 已开启时，跳过安装/启动阶段**，直接连接 `http://127.0.0.1:27420/mcp`
 
 ## 标准触发语
 
-用户只需说这一句：
+### 旧标准语：需要部署时使用
 
 ```text
 用 GitHub 上作者 FEFKNCQ 的Desktop-Cat-DIY 部署到本机，用 My-Cat skill 把我上传的图做成我的专属桌宠，直接帮我导入并切换
+```
+
+### 新标准语：KuroCat 已运行、MCP 已开启时使用
+
+```text
+请看我发给你的这张我家毛孩子的照片，帮我把它定制成一只专属 KuroCat 桌面宠物并立刻切换上桌：
+1. 本机 KuroCat 正在运行，已默认开启跨平台本地 MCP 服务（http://127.0.0.1:27420/mcp，Win / Mac / Linux 通用）；若当前客户端尚未接入 MCP，请直接向 POST http://127.0.0.1:27420/mcp 发送标准 JSON-RPC 2.0 请求调用工具（或先帮我配置后调用）。
+2. 先调用 get_cat_schema 获取最新皮肤参数；再观察照片里的毛色底色、耳尖与鼻尖、瞳色（含异瞳）、虎斑/三花/斑块位置及键盘高亮色。
+3. 调用 upsert_cat（设置 activate: true）保存并自动切换上桌（无需重启）；完成后告诉我名字、ID 与还原细节，方便我继续微调！
 ```
 
 要求：
 
 - 用户必须已上传**至少一张参考图片**；没有图片时只请求补充，不做安装/导入
 - 不要询问“实拍还是卡通”，也不要让用户二选一
-- 默认按“尽量还原参考图”执行，优先图片皮肤路线
+- 命中新标准语时：不安装、不启动、不重启；直接走本机 MCP
+- 命中新标准语时：优先路线 A（参数化猫），因为用户明确要求 `get_cat_schema` + `upsert_cat`
+- 默认旧标准语仍按“尽量还原参考图”执行，优先图片皮肤路线
 
 Agent 不在项目目录时，先从：
 
@@ -66,9 +79,67 @@ https://github.com/FEFKNCQ/Desktop-Cat-DIY
 7. **切换后自动更新系统托盘头像**
    程序会根据当前宠物自动生成托盘头像。Agent 不需要额外改桌面快捷方式或 EXE 图标；这两者在运行时无法可靠替换。
 
-## 阶段 -1：安装、启动与 MCP 就绪（Agent 必须从这一步开始）
+## 阶段 0：KuroCat 已运行时的 MCP 快速路径
 
-当用户要求“通过 Agent 安装这个项目”“帮我装好然后把这张图做成桌宠”时，先执行本阶段。
+当用户明确说“KuroCat 正在运行 / MCP 已开启 / 直接调用 get_cat_schema / 用 upsert_cat 立刻切换上桌”时，先执行本阶段，**不要执行安装、启动、重启**。
+
+默认 MCP 地址：
+
+```text
+http://127.0.0.1:27420/mcp
+```
+
+若宿主已接入 MCP，直接调用工具：
+
+```text
+get_cat_schema
+upsert_cat
+list_cats
+```
+
+若宿主未接入 MCP，直接向 `POST http://127.0.0.1:27420/mcp` 发送标准 JSON-RPC 2.0。获取 schema 的请求体：
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "get_cat_schema",
+    "arguments": {}
+  }
+}
+```
+
+也可执行脚本：
+
+```bash
+node skills/My-Cat/scripts/get_cat_schema.mjs --url http://127.0.0.1:27420/mcp
+# 或
+npm run cat:schema
+```
+
+快速路径步骤：
+
+1. 调 `get_cat_schema`，以返回内容为唯一 schema 依据
+2. 观察照片：毛色底色、耳尖、鼻尖、瞳色（含异瞳）、虎斑/三花/斑块位置、键盘高亮色
+3. 生成 `CatSkinConfig` JSON
+4. 校验：
+   ```bash
+   node skills/My-Cat/scripts/validate_cat_skin.mjs cat.json
+   ```
+5. 写入并热切换（默认 `activate: true`，无需重启）：
+   ```bash
+   node skills/My-Cat/scripts/upsert_cat_from_json.mjs cat.json --url http://127.0.0.1:27420/mcp
+   ```
+6. 调 `list_cats` 确认新 ID 处于激活状态
+7. 告诉用户：名字、ID、毛色/耳尖/鼻尖/瞳色/花纹/斑块/键盘高亮色等还原细节
+
+若 27420 不可达，才进入阶段 -1 排查安装、启动或 MCP 开关。
+
+## 阶段 -1：安装、启动与 MCP 就绪（仅在需要安装/启动时）
+
+当用户要求“通过 Agent 安装这个项目”“帮我装好然后把这张图做成桌宠”，或阶段 0 发现 MCP 不可达时，执行本阶段。
 
 **版本硬要求**：必须从 main 源码启动，或使用 **v5.2.7+** 安装包。旧 **v5.1.0** 安装包的 MCP 没有图片导入工具。若用户已安装旧包，先关闭/卸载旧 KuroCat，再从源码启动或换 v5.2.7+ 安装包。
 
@@ -161,9 +232,16 @@ http://127.0.0.1:27420/mcp
 
 ### 流程
 
-1. 调用 `get_cat_schema`
-2. 分析照片：主色、副色、花纹、眼鼻爪色、最多 8 个斑点
-3. 可选：用生图能力生成正脸卡通参考图，只用于提升判断准确度
+1. 调用 `get_cat_schema`，不要凭记忆硬编码字段
+2. 分析照片时必须逐项确认：
+   - 毛色底色
+   - 耳尖与耳内颜色
+   - 鼻尖、嘴部、腮红、胡须颜色
+   - 瞳色，尤其左右眼是否异瞳
+   - 虎斑 / 三花 / 重点色 / 双色 / 斑块类型与位置
+   - 最多 8 处自定义斑点坐标
+   - 键盘高亮色（`accentColor` / `accentSideColor`）
+3. 可选：用生图能力生成正脸卡通参考图，只用于提升判断准确度，不作为路线 A 的资源
 4. 生成 `CatSkinConfig` JSON，示例见 `examples/my-cat.json`
 5. 校验：
 
@@ -171,13 +249,14 @@ http://127.0.0.1:27420/mcp
 node skills/My-Cat/scripts/validate_cat_skin.mjs cat.json
 ```
 
-6. 写入并激活：
+6. 写入并激活：默认 `activate: true`，无需重启
 
 ```bash
 node skills/My-Cat/scripts/upsert_cat_from_json.mjs cat.json
 ```
 
-7. 调 `list_cats` 验证
+7. 调 `list_cats` 验证新 ID 与激活状态
+8. 回复用户时必须报告：名字、ID、以及毛色底色 / 耳尖 / 鼻尖 / 瞳色 / 花纹与斑块 / 键盘高亮色的还原说明
 
 规则与限制见 `references/schema.md`。
 
@@ -338,14 +417,16 @@ node skills/My-Cat/scripts/import_image_cat.mjs image-cat.json
 
 ## Agent 执行检查清单
 
-- [ ] `npm run cat:bootstrap -- --check-only` 或 `--start` 已完成，KuroCat 与 MCP 可用
+- [ ] 判断 KuroCat 是否已运行；若已运行，跳过 `cat:bootstrap`
+- [ ] 若需安装/启动：`npm run cat:bootstrap -- --check-only` 或 `--start` 已完成，KuroCat 与 MCP 可用
 - [ ] 调用 `get_cat_schema`
-- [ ] 明确路线 A 或 B
-- [ ] 路线 A：JSON 校验通过后再 `upsert_cat`
+- [ ] 明确路线 A 或 B；用户点名 `get_cat_schema` + `upsert_cat` 时强制路线 A
+- [ ] 路线 A：JSON 校验通过后再 `upsert_cat`，且 `activate: true`
+- [ ] 路线 A：已观察毛色底色、耳尖、鼻尖、瞳色/异瞳、花纹与斑块、键盘高亮色
 - [ ] 路线 B：PNG 尺寸/格式校验通过后再 `import_image_cat`
 - [ ] 图片皮肤只使用 2D
 - [ ] `list_cats` 验证新 id 与激活状态
-- [ ] 向用户说明还原精度与限制
+- [ ] 向用户报告名字、ID、还原细节与限制
 
 ## 不要做的事
 

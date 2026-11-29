@@ -18,7 +18,9 @@ https://github.com/FEFKNCQ/Desktop-Cat-DIY
 
 读取 `skills/My-Cat/SKILL.md` 后再行动。不要凭记忆自行发明配置格式，优先调用项目 MCP 的 `get_cat_schema`。
 
-## 标准触发语（用户只需要说这一句）
+## 标准触发语
+
+### 旧标准语：需要部署时使用
 
 ```text
 用 GitHub 上作者 FEFKNCQ 的Desktop-Cat-DIY 部署到本机，用 My-Cat skill 把我上传的图做成我的专属桌宠，直接帮我导入并切换
@@ -26,22 +28,35 @@ https://github.com/FEFKNCQ/Desktop-Cat-DIY
 
 这句视为明确触发 My-Cat skill，Agent 必须执行完整流程：部署/启动 Desktop-Cat-DIY → 使用 My-Cat skill → 导入 → 切换 → 验证。
 
+### 新标准语：KuroCat 已运行、MCP 已开启时使用
+
+```text
+请看我发给你的这张我家毛孩子的照片，帮我把它定制成一只专属 KuroCat 桌面宠物并立刻切换上桌：
+1. 本机 KuroCat 正在运行，已默认开启跨平台本地 MCP 服务（http://127.0.0.1:27420/mcp，Win / Mac / Linux 通用）；若当前客户端尚未接入 MCP，请直接向 POST http://127.0.0.1:27420/mcp 发送标准 JSON-RPC 2.0 请求调用工具（或先帮我配置后调用）。
+2. 先调用 get_cat_schema 获取最新皮肤参数；再观察照片里的毛色底色、耳尖与鼻尖、瞳色（含异瞳）、虎斑/三花/斑块位置及键盘高亮色。
+3. 调用 upsert_cat（设置 activate: true）保存并自动切换上桌（无需重启）；完成后告诉我名字、ID 与还原细节，方便我继续微调！
+```
+
 要求：
 
 - 用户必须提供**至少一张参考图片**（照片、截图、卡通图均可）
 - **不要询问用户图片是实拍还是卡通**，也不要因此停下
 - **不要猫化**：狗就是狗，兔子就是兔子，其他动物同理
-- 默认按“尽量还原参考图”执行，优先图片皮肤路线
+- 命中新标准语时：跳过安装/启动/重启，直接连 `http://127.0.0.1:27420/mcp`
+- 命中新标准语时：强制路线 A（参数化猫），因为用户明确要求 `get_cat_schema` + `upsert_cat`
+- 默认旧标准语按“尽量还原参考图”执行，优先图片皮肤路线
 
 ## 标准流程
 
 1. 读取 `skills/My-Cat/SKILL.md`
-2. 安装/启动（必须从 main 源码构建，或使用 v5.2.7+ 安装包；**v5.1.0 旧包的 MCP 没有图片导入工具**）：
-   ```bash
-   npm run cat:bootstrap -- --check-only
-   npm run cat:bootstrap -- --start
-   ```
-   如果用户已经安装了旧包，先卸载/关闭旧 KuroCat，再用 main 源码启动，或改用 v5.2.7+ 安装包。
+2. 判断 KuroCat 是否已运行且 MCP 可达：
+   - 若用户明确说“KuroCat 正在运行 / MCP 已开启 / 直接调用工具”：先试 `npm run cat:schema` 或 POST `http://127.0.0.1:27420/mcp` 调 `get_cat_schema`，成功后跳过安装/启动
+   - 若 MCP 不可达，再安装/启动（必须从 main 源码构建，或使用 v5.2.7+ 安装包；**v5.1.0 旧包的 MCP 没有图片导入工具**）：
+     ```bash
+     npm run cat:bootstrap -- --check-only
+     npm run cat:bootstrap -- --start
+     ```
+   - 如果用户已经安装了旧包，先卸载/关闭旧 KuroCat，再用 main 源码启动，或改用 v5.2.7+ 安装包
 3. 如果 MCP 端口未就绪，提示用户在托盘勾选「开启 MCP 扩展」，不要反复重启
 4. 检查参考图片：
    - 没有图片：请用户至少上传一张，不继续安装/导入
@@ -66,6 +81,7 @@ https://github.com/FEFKNCQ/Desktop-Cat-DIY
 
 - 参考图片至少一张；不足时只请求补充图片，不要询问“实拍还是卡通”
 - 默认按“尽量还原参考图”处理，不因为图片风格是实拍或卡通而改变流程
+- 用户点名 `get_cat_schema` + `upsert_cat` 时，强制路线 A，且 `activate: true`，无需重启
 - 不允许把非猫动物猫化；禁止添加参考图不存在的猫耳、猫尾、猫花纹
 - Agent 必须能操作本机并访问本地文件，否则只能给出命令，不能声称已安装/切换
 - 不要修改与本任务无关的仓库
