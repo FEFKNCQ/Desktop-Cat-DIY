@@ -4,7 +4,7 @@
 > 
 > **国内 / 网络不佳下载备选**：可直接使用 [本 fork 的 Releases](https://github.com/FEFKNCQ/Desktop-Cat-DIY/releases/latest) 下载，不依赖原作者仓库。
 
-# 🐈‍⬛ KuroCat — Open-Source Desktop Typing Cat Pet · 桌面打字小黑猫伴侣
+# 🐈‍⬛ Desktop-Cat-DIY — Open-Source Desktop Typing Cat Pet · 桌面打字小黑猫伴侣
 
 <p align="center">
   <strong>🇨🇳 简体中文</strong> &nbsp;|&nbsp;
@@ -34,7 +34,7 @@ Agent 可读取本仓库的 `AGENTS.md` 自动执行。请上传**至少一张�
 
 不需要说明“实拍还是卡通”，Agent 会默认按原作者实现处理：**get_cat_schema → 分析照片 → 生成 CatSkinConfig → upsert_cat(activate:true) 热切换 → list_cats 验证**。上传照片只用于分析，默认生成尽量还原猫咪形状的几何猫，不生成写实立绘；只有明确要求照片级还原时才走 224×278 透明 PNG 路线。未提供参考图时，Agent 只会要求你补充图片。
 
-> 注意：请使用从 main 源码构建的版本或 **v5.2.7+** 安装包。旧 v5.1.0 安装包的 MCP 没有图片导入工具，无法导入图片皮肤。
+> 注意：请使用从 main 源码构建的版本或 **v5.2.8+** 安装包。旧 v5.1.0 安装包的 MCP 没有图片导入工具，无法导入图片皮肤。
 
 ## 🎬 在线试玩预览 & 鲸鱼娘 14s 演示视频
 
@@ -66,9 +66,9 @@ Agent 可读取本仓库的 `AGENTS.md` 自动执行。请上传**至少一张�
 
 ## 📥 直接下载使用（Windows / Win7 / macOS / Linux）
 
-前往 [Releases](https://github.com/FEFKNCQ/Desktop-Cat-DIY/releases) 页面或直接点击下方最新 **`v5.2.7`** 安装包下载（新增 **My-Cat 图片皮肤、爪子/尾巴动画、MCP 版本快速校验**，并全新搭载 **✨ 3D 体积光影手办模式 & 🎨 2D 经典手绘双引擎一键切换（默认 3D）**、**2D/3D 短萌手臂与毛色过渡优化**、**可选 3D 项圈铃铛与电竞耳机（支持游戏自动检测静默戴上/摘下，默认均关闭）**、**MCP AI 捏猫斑点 3D/2D 1:1 同步**、**28s 防 1px 微抖动打瞌睡**、**屏幕最顶端无阻自由拖动**、**尾巴拍键 4 模式 + 键盘点选录制**、**独立侧边不挡猫右键菜单**、**内置 OBS 透明直播源（`127.0.0.1:27421/obs` 免抠像）**、**20%–150% 丝滑缩放**、**65% / 108 键** 与 **输密码自动闭眼防偷窥** 及 App 内一键自升级）：
+前往 [Releases](https://github.com/FEFKNCQ/Desktop-Cat-DIY/releases) 页面或直接点击下方 Windows 最新 **`v5.2.8`**（macOS / Linux 仍为 `v5.2.7`）安装包下载（新增 **My-Cat 图片皮肤、爪子/尾巴动画、MCP 版本快速校验**，并全新搭载 **✨ 3D 体积光影手办模式 & 🎨 2D 经典手绘双引擎一键切换（默认 3D）**、**2D/3D 短萌手臂与毛色过渡优化**、**可选 3D 项圈铃铛与电竞耳机（支持游戏自动检测静默戴上/摘下，默认均关闭）**、**MCP AI 捏猫斑点 3D/2D 1:1 同步**、**28s 防 1px 微抖动打瞌睡**、**屏幕最顶端无阻自由拖动**、**尾巴拍键 4 模式 + 键盘点选录制**、**独立侧边不挡猫右键菜单**、**内置 OBS 透明直播源（`127.0.0.1:27421/obs` 免抠像）**、**20%–150% 丝滑缩放**、**65% / 108 键** 与 **输密码自动闭眼防偷窥** 及 App 内一键自升级）：
 
-- **🪟 Windows 10 / 11（65% 经典安装版 · `v5.2.7`）**：[**`KuroCat_5.2.7_x64-setup.exe`**](https://github.com/FEFKNCQ/Desktop-Cat-DIY/releases/download/v5.2.7/KuroCat_5.2.7_x64-setup.exe)（2.18 MiB）｜[**MSI 安装包**](https://github.com/FEFKNCQ/Desktop-Cat-DIY/releases/download/v5.2.7/KuroCat_5.2.7_x64_en-US.msi)｜[**官网国内高速下载**](https://qianyi.one/kurocat/#download)
+- **🪟 Windows 10 / 11（65% 经典安装版 · `v5.2.8`）**：[**`Desktop-Cat-DIY_5.2.8_x64-setup.exe`**](https://github.com/FEFKNCQ/Desktop-Cat-DIY/releases/download/v5.2.8/Desktop-Cat-DIY_5.2.8_x64-setup.exe)（2.21 MiB）｜[**MSI 安装包**](https://github.com/FEFKNCQ/Desktop-Cat-DIY/releases/download/v5.2.8/Desktop-Cat-DIY_5.2.8_x64_en-US.msi)｜[**官网国内高速下载**](https://qianyi.one/kurocat/#download)
   - 默认 65% 紧凑机械键盘，自动创建桌面 **`KuroCat`** 图标、开始菜单与系统卸载入口；右键或托盘随时一键切换 **108 键全尺寸小键盘**、**🐳 大肥鱼（鲸鱼娘）**、**OBS 透明直播源** 与 App 内一键更新。
   - **常见问题说明**：
     - **Edge / Chrome 浏览器提示「通常不会下载 `.exe`」怎么办？**（开源免费软件未购商业代码签名证书，全量源码公开可放心信任）：

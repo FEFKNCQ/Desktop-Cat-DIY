@@ -4,7 +4,7 @@
 > 
 > **ダウンロード代替**：上流へアクセスしにくい場合は [この fork の Releases](https://github.com/FEFKNCQ/Desktop-Cat-DIY/releases/latest) をご利用ください。
 
-# 🐈‍⬛ KuroCat — 無料オープンソース・デスクトップタイピング黒猫ペット
+# 🐈‍⬛ Desktop-Cat-DIY — 無料オープンソース・デスクトップタイピング黒猫ペット
 
 <p align="center">
   <a href="./README.md">🇨🇳 简体中文</a> &nbsp;|&nbsp;
@@ -33,7 +33,7 @@ Agent は本リポジトリの `AGENTS.md` を読めば自動実行できます�
 
 「実写かイラストか」を指定する必要はありません。Agent は既定で「できるだけ再現」を選びます。画像がない場合は、画像の追加アップロードだけを求めます。
 
-> `main` ソースからビルドするか **v5.2.7 以上** のインストーラーを使ってください。古い v5.1.0 パッケージの MCP には画像インポートツールがありません。
+> `main` ソースからビルドするか **v5.2.8 以上** のインストーラーを使ってください。古い v5.1.0 パッケージの MCP には画像インポートツールがありません。
 
 ## 🎬 オンライン体験版 & クジラ娘 14 秒デモ動画
 
@@ -65,9 +65,9 @@ Agent は本リポジトリの `AGENTS.md` を読めば自動実行できます�
 
 ## 📥 ダウンロード（Windows / Win7 / macOS / Linux）
 
-[Releases](https://github.com/FEFKNCQ/Desktop-Cat-DIY/releases) または以下の最新 **`v5.2.7`** パッケージから直接入手できます（**✨ 3D フィギュアモード & 🎨 2D クラシック手描きデュアルエンジン（初期設定 3D）**、**2D/3D の前足プロポーション＆毛色なじみ刷新**、**選択式 3D 首輪ベル＆ゲーム自動検出ゲーミングヘッドセット（初期設定はいずれも OFF）**、**MCP AI カスタム模様 `spots[]` の 3D/2D 完全同期**、**1px 微振動対策付き 28 秒うたた寝**、**画面最上部まで引っかからないネイティブ自由ドラッグ**、**しっぽタイピング 4 モード**、**OBS 透過ソース**、**パスワード自動保護**、**アプリ内自動更新** を搭載）：
+[Releases](https://github.com/FEFKNCQ/Desktop-Cat-DIY/releases) または以下の Windows 最新 **`v5.2.8`** パッケージ（macOS / Linux は `v5.2.7`）から直接入手できます（**✨ 3D フィギュアモード & 🎨 2D クラシック手描きデュアルエンジン（初期設定 3D）**、**2D/3D の前足プロポーション＆毛色なじみ刷新**、**選択式 3D 首輪ベル＆ゲーム自動検出ゲーミングヘッドセット（初期設定はいずれも OFF）**、**MCP AI カスタム模様 `spots[]` の 3D/2D 完全同期**、**1px 微振動対策付き 28 秒うたた寝**、**画面最上部まで引っかからないネイティブ自由ドラッグ**、**しっぽタイピング 4 モード**、**OBS 透過ソース**、**パスワード自動保護**、**アプリ内自動更新** を搭載）：
 
-- **🪟 Windows 10 / 11（65% インストーラー版 · `v5.2.7`）**：[**`KuroCat_5.2.7_x64-setup.exe`**](https://github.com/FEFKNCQ/Desktop-Cat-DIY/releases/download/v5.2.7/KuroCat_5.2.7_x64-setup.exe)（2.15 MB）｜[**高速ミラー**](https://qianyi.one/kurocat/?lang=ja#download)
+- **🪟 Windows 10 / 11（65% インストーラー版 · `v5.2.8`）**：[**`Desktop-Cat-DIY_5.2.8_x64-setup.exe`**](https://github.com/FEFKNCQ/Desktop-Cat-DIY/releases/download/v5.2.8/Desktop-Cat-DIY_5.2.8_x64-setup.exe)（2.21 MB）｜[**MSI**](https://github.com/FEFKNCQ/Desktop-Cat-DIY/releases/download/v5.2.8/Desktop-Cat-DIY_5.2.8_x64_en-US.msi)｜[**高速ミラー**](https://qianyi.one/kurocat/?lang=ja#download)
   - 初期設定は 65% コンパクト配列。デスクトップアイコン・スタートメニューを自動作成し、右クリックやトレイから **108 フルサイズ（テンキー付）**・**🐳 クジラ娘**・**OBS 透過ソース**・**更新確認** へいつでも切替可能。
   - **よくある質問**：
     - **Edge / Chrome のダウンロード警告・SmartScreen について**：商用コード署名なしの無料オープンソースのため警告が出ることがあります。

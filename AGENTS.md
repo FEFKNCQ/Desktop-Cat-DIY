@@ -52,12 +52,12 @@ https://github.com/FEFKNCQ/Desktop-Cat-DIY
 1. 读取 `skills/My-Cat/SKILL.md`
 2. 判断 KuroCat 是否已运行且 MCP 可达：
    - 若用户明确说“KuroCat 正在运行 / MCP 已开启 / 直接调用工具”：先试 `npm run cat:schema` 或 POST `http://127.0.0.1:27420/mcp` 调 `get_cat_schema`，成功后跳过安装/启动
-   - 若 MCP 不可达，再安装/启动（必须从 main 源码构建，或使用 v5.2.7+ 安装包；**v5.1.0 旧包的 MCP 没有图片导入工具**）：
+   - 若 MCP 不可达，再安装/启动（必须从 main 源码构建，或使用 v5.2.8+ 安装包；**v5.1.0 旧包的 MCP 没有图片导入工具**）：
      ```bash
      npm run cat:bootstrap -- --check-only
      npm run cat:bootstrap -- --start
      ```
-   - 如果用户已经安装了旧包，先卸载/关闭旧 KuroCat，再用 main 源码启动，或改用 v5.2.7+ 安装包
+   - 如果用户已经安装了旧包，先卸载/关闭旧 KuroCat，再用 main 源码启动，或改用 v5.2.8+ 安装包
 3. 如果 MCP 端口未就绪，提示用户在托盘勾选「开启 MCP 扩展」，不要反复重启
 4. 检查参考图片：
    - 没有图片：请用户至少上传一张，不继续安装/导入

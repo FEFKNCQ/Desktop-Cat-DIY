@@ -99,7 +99,7 @@ pub struct CatImageSkin {
     pub height: u32,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CatSkinConfig {
     pub id: String,
@@ -631,6 +631,7 @@ pub fn builtin_cats() -> Vec<CatSkinConfig> {
             accent_color: Some("#d2f244".to_string()),
             accent_side_color: Some("#8cb014".to_string()),
             spots: vec![],
+            ..Default::default()
         },
         CatSkinConfig {
             id: "ragdoll".to_string(),
@@ -676,6 +677,7 @@ pub fn builtin_cats() -> Vec<CatSkinConfig> {
             accent_color: Some("#7ac7ff".to_string()),
             accent_side_color: Some("#4690d8".to_string()),
             spots: vec![],
+            ..Default::default()
         },
         CatSkinConfig {
             id: "orange-tabby".to_string(),
@@ -721,6 +723,7 @@ pub fn builtin_cats() -> Vec<CatSkinConfig> {
             accent_color: Some("#ffb347".to_string()),
             accent_side_color: Some("#cc7a16".to_string()),
             spots: vec![],
+            ..Default::default()
         },
         CatSkinConfig {
             id: "calico".to_string(),
@@ -766,6 +769,7 @@ pub fn builtin_cats() -> Vec<CatSkinConfig> {
             accent_color: Some("#ffa6c1".to_string()),
             accent_side_color: Some("#cc6c8b".to_string()),
             spots: vec![],
+            ..Default::default()
         },
         CatSkinConfig {
             id: "tuxedo".to_string(),
@@ -811,6 +815,7 @@ pub fn builtin_cats() -> Vec<CatSkinConfig> {
             accent_color: Some("#7ee8a6".to_string()),
             accent_side_color: Some("#3aa666".to_string()),
             spots: vec![],
+            ..Default::default()
         },
         CatSkinConfig {
             id: "siamese".to_string(),
@@ -856,6 +861,7 @@ pub fn builtin_cats() -> Vec<CatSkinConfig> {
             accent_color: Some("#72c4ff".to_string()),
             accent_side_color: Some("#3a84c8".to_string()),
             spots: vec![],
+            ..Default::default()
         },
         CatSkinConfig {
             id: "dafeiyu".to_string(),
@@ -901,6 +907,7 @@ pub fn builtin_cats() -> Vec<CatSkinConfig> {
             accent_color: Some("#5cc8ff".to_string()),
             accent_side_color: Some("#2563eb".to_string()),
             spots: vec![],
+            ..Default::default()
         },
     ]
 }

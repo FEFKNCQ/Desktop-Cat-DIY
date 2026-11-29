@@ -308,7 +308,7 @@ async function main() {
         ? 'import_image_pet'
         : null;
   if (!toolName) {
-    throw new Error(`当前 MCP 缺少图片导入工具（工具：${toolNames.join(', ') || '无'}）。请关闭/卸载旧版 KuroCat，改用 v5.2.7+ 安装包或从 main 源码启动。`);
+    throw new Error(`当前 MCP 缺少图片导入工具（工具：${toolNames.join(', ') || '无'}）。请关闭/卸载旧版 KuroCat，改用 v5.2.8+ 安装包或从 main 源码启动。`);
   }
 
   const argumentsPayload = {

@@ -4,7 +4,7 @@
 > 
 > **Download fallback**: use [this fork's Releases](https://github.com/FEFKNCQ/Desktop-Cat-DIY/releases/latest) if GitHub access to upstream is unreliable.
 
-# 🐈‍⬛ KuroCat — Free Open-Source Desktop Typing Cat Pet (Bongo Cat Alternative)
+# 🐈‍⬛ Desktop-Cat-DIY — Free Open-Source Desktop Typing Cat Pet (Bongo Cat Alternative)
 
 <p align="center">
   <a href="./README.md">🇨🇳 简体中文</a> &nbsp;|&nbsp;
@@ -33,7 +33,7 @@ Agents can read `AGENTS.md` in this repository. Upload **at least one animal ref
 
 Do not specify whether the image is a photo or cartoon. The Agent will default to “restore it as closely as possible”, keep the real species, and never turn the animal into a cat. Without a reference image, the Agent will only ask you to upload one.
 
-> Use a build from `main` or the **v5.2.7+** installer. The old v5.1.0 package has no image import tool in MCP.
+> Use a build from `main` or the **v5.2.8+** installer. The old v5.1.0 package has no image import tool in MCP.
 
 ## 🎬 Live Web Playground & 14s BigFish Demo Video
 
@@ -65,9 +65,9 @@ Do not specify whether the image is a photo or cartoon. The Agent will default t
 
 ## 📥 Direct Downloads (Windows / Win7 / macOS / Linux)
 
-Visit [Releases](https://github.com/FEFKNCQ/Desktop-Cat-DIY/releases) or grab the latest **`v5.2.7`** installers below (featuring **✨ 3D Volumetric Figurine Mode & 🎨 2D Classic Hand-Drawn dual engine (3D default)**, **2D/3D plush arm proportions & coat-blending upgrade**, **optional 3D collar bells & gaming headphones with automatic PC game detection (both off by default)**, **1:1 MCP AI `spots[]` custom fur in 3D & 2D**, **28s anti-1px-jitter auto-sleep**, **unclamped top-of-screen free dragging**, **4 tail-patting modes + keycap picker**, **floating side menu**, **built-in OBS transparent Browser Source**, **password privacy guard**, and **in-app auto-update**):
+Visit [Releases](https://github.com/FEFKNCQ/Desktop-Cat-DIY/releases) or grab the latest Windows **`v5.2.8`** installer (macOS / Linux remain `v5.2.7`) below (featuring **✨ 3D Volumetric Figurine Mode & 🎨 2D Classic Hand-Drawn dual engine (3D default)**, **2D/3D plush arm proportions & coat-blending upgrade**, **optional 3D collar bells & gaming headphones with automatic PC game detection (both off by default)**, **1:1 MCP AI `spots[]` custom fur in 3D & 2D**, **28s anti-1px-jitter auto-sleep**, **unclamped top-of-screen free dragging**, **4 tail-patting modes + keycap picker**, **floating side menu**, **built-in OBS transparent Browser Source**, **password privacy guard**, and **in-app auto-update**):
 
-- **🪟 Windows 10 / 11 (65% Installer · `v5.2.7`)**: [**`KuroCat_5.2.7_x64-setup.exe`**](https://github.com/FEFKNCQ/Desktop-Cat-DIY/releases/download/v5.2.7/KuroCat_5.2.7_x64-setup.exe) (2.15 MB) | [**Fast Mirror**](https://qianyi.one/kurocat/?lang=en#download)
+- **🪟 Windows 10 / 11 (65% Installer · `v5.2.8`)**: [**`Desktop-Cat-DIY_5.2.8_x64-setup.exe`**](https://github.com/FEFKNCQ/Desktop-Cat-DIY/releases/download/v5.2.8/Desktop-Cat-DIY_5.2.8_x64-setup.exe) (2.21 MB) | [**MSI**](https://github.com/FEFKNCQ/Desktop-Cat-DIY/releases/download/v5.2.8/Desktop-Cat-DIY_5.2.8_x64_en-US.msi) | [**Fast Mirror**](https://qianyi.one/kurocat/?lang=en#download)
   - Defaults to the 65% mechanical keyboard and creates Desktop, Start Menu, and Uninstaller entries. Switch anytime via right-click or system tray to **108-key full-size**, **🐳 BigFish**, **OBS transparent source**, or **Check for Updates**.
   - **Tips & FAQ**:
     - **Browser "isn't commonly downloaded" / Windows SmartScreen prompt**: KuroCat is 100% open-source without a commercial EV code-signing certificate.

@@ -585,7 +585,7 @@ async fn open_context_menu(app: AppHandle) -> Result<(), String> {
                 "menu",
                 tauri::WebviewUrl::App("menu.html".into()),
             )
-            .title("KuroCat Menu")
+            .title("Desktop-Cat-DIY Menu")
             .inner_size(lw, lh)
             .decorations(false)
             .resizable(false)
@@ -2497,7 +2497,7 @@ pub fn run() {
             quit_app,
         ])
         .run(tauri::generate_context!())
-        .expect("error while running KuroCat");
+        .expect("error while running Desktop-Cat-DIY");
 }
 
 #[cfg(all(test, windows))]
