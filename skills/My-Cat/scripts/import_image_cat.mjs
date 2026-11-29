@@ -10,12 +10,13 @@ const SLUG = /^[a-z0-9][a-z0-9_-]{0,35}$/;
 const PNG_SIGNATURE = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
 
 function parseArgs(argv) {
-  const result = { file: '', url: DEFAULT_URL, activate: true, verify: true };
+  const result = { file: '', url: DEFAULT_URL, activate: true, verify: true, allowStatic: false };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === '--url') result.url = argv[++i] || DEFAULT_URL;
     else if (arg === '--activate=false' || arg === '--no-activate') result.activate = false;
     else if (arg === '--no-verify') result.verify = false;
+    else if (arg === '--allow-static') result.allowStatic = true;
     else if (!arg.startsWith('--')) result.file = arg;
   }
   return result;
@@ -111,7 +112,7 @@ function validatePng(filePath, label) {
   return null;
 }
 
-function validatePayload(payload, activateArg) {
+function validatePayload(payload, activateArg, allowStatic) {
   const errors = [];
   if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
     return ['配置文件必须是 JSON 对象'];
@@ -184,6 +185,22 @@ function validatePayload(payload, activateArg) {
         if (!allowedPet.has(key)) errors.push(`pet.${key} 不支持`);
         else if (typeof value !== 'string' || !enums[key].includes(value)) {
           errors.push(`pet.${key} 必须是 ${enums[key].join(' / ')} 之一`);
+        }
+      }
+
+      const petType = payload.pet.petType || 'cat';
+      if (!allowStatic && petType === 'cat') {
+        const motion = payload.pet.motionProfile || 'cat';
+        const tail = payload.pet.tailMode || 'cat';
+        const paw = payload.pet.pawMode || 'crop';
+        if (motion !== 'cat') {
+          errors.push('猫的照片皮肤必须保留原版动作：pet.motionProfile 只能是 cat；不要设成 none/generic/dog');
+        }
+        if (tail !== 'cat') {
+          errors.push('猫的照片皮肤必须保留甩尾动作：pet.tailMode 只能是 cat；不要设成 none/image');
+        }
+        if (paw === 'none') {
+          errors.push('猫的照片皮肤必须保留打字/鼠标爪子动作：pet.pawMode 不能是 none；使用 crop 或 vector');
         }
       }
     }
@@ -261,7 +278,7 @@ function readResultText(response) {
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   if (!args.file) {
-    console.error('用法：node scripts/import_image_cat.mjs <image-cat.json> [--url http://127.0.0.1:27420/mcp] [--no-activate] [--no-verify]');
+    console.error('用法：node scripts/import_image_cat.mjs <image-cat.json> [--url http://127.0.0.1:27420/mcp] [--no-activate] [--no-verify] [--allow-static]');
     process.exit(1);
   }
 
@@ -273,7 +290,7 @@ async function main() {
     process.exit(1);
   }
 
-  const errors = validatePayload(payload, args.activate);
+  const errors = validatePayload(payload, args.activate, args.allowStatic);
   if (errors.length) {
     errors.forEach((message) => console.error(`ERROR: ${message}`));
     console.error('图片校验失败，未调用 MCP。');

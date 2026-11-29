@@ -58,6 +58,13 @@ function validateOne(cat, index) {
     return { index, id: `#${index}`, ok: false, errors: ['配置文件必须是 JSON 对象'], warnings };
   }
 
+  if (cat.colors !== undefined || cat.images !== undefined || cat.anchors !== undefined || cat.pet !== undefined) {
+    errors.push('这是图片皮肤配置，不能用 upsert_cat / cat:validate；请改用 import_image_cat.mjs / npm run cat:import-image');
+  }
+  if (cat.kind === 'image') {
+    errors.push('路线 A 参数猫不允许 kind:image；如要做照片皮肤请走路线 B 的 import_image_cat.mjs');
+  }
+
   const id = typeof cat.id === 'string' ? cat.id.trim() : '';
   if (!id) {
     errors.push('缺少必填字段 id');

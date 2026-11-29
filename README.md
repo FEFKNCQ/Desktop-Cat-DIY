@@ -206,6 +206,8 @@ npm run cat:bootstrap -- --start
 
 图片皮肤会复制到 `%APPDATA%\kuro-cat-pet\cat-images\<id>\`，只支持 2D 渲染；`delete_cat` 会同步删除图片目录。
 
+自定义猫必须保留打字、鼠标、尾巴和身体动作，不能只显示表情。图片猫若设置为 `motionProfile: none`、`tailMode: none` 或 `pawMode: none`，会变成静态头像；My-Cat 脚本会拒绝这类猫科配置。若 KuroCat 只做表情不动，先检查隐私模式、输入监控/辅助功能权限，以及是否误把图片皮肤配置发给了 `upsert_cat`。
+
 图片猫现在与默认黑猫共享同一套状态机反馈：静止时左爪停在鼠标上、右爪停在键盘上；`blink.png` 会按黑猫的眨眼节奏触发；按键/鼠标点击切 `happy.png`；困倦切 `shy.png` + Zzz；打字时轻微起伏/摇摆，好奇时略微放大歪头，生气时抖动 + 💢；尾巴颜色默认跟随采样爪色/毛色，不再串成固定橘色。
 
 精细模式可选：Agent 能从生成图估计位置时，配置 `angry.png`、`curious.png` 和归一化锚点 `headBox` / `leftPawBox` / `rightPawBox` / `tailAnchor`，即可把真实爪子裁剪到鼠标/键盘、把尾巴根部贴到图片尾巴位置，并围绕头部做歪头形变；不填时自动回退到通用几何位置。

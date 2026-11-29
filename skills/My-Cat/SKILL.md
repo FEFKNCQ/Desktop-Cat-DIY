@@ -80,6 +80,20 @@ https://github.com/FEFKNCQ/Desktop-Cat-DIY
 7. **切换后自动更新系统托盘头像**
    程序会根据当前宠物自动生成托盘头像。Agent 不需要额外改桌面快捷方式或 EXE 图标；这两者在运行时无法可靠替换。
 
+8. **禁止“只有表情”的静态桌宠**
+   用户要的是 KuroCat 桌宠，不是头像。无论路线 A 还是路线 B，都必须保留打字、鼠标、尾巴和身体反馈。
+   - 路线 A 参数猫天然保留原版动作
+   - 路线 B 图片猫的猫科配置必须是：
+     ```json
+     "pet": {
+       "petType": "cat",
+       "motionProfile": "cat",
+       "tailMode": "cat",
+       "pawMode": "crop"
+     }
+     ```
+   - 猫科图片皮肤禁止 `motionProfile: none`、`tailMode: none`、`pawMode: none`
+
 ## 阶段 0：KuroCat 已运行时的 MCP 快速路径
 
 当用户明确说“KuroCat 正在运行 / MCP 已开启 / 直接调用 get_cat_schema / 用 upsert_cat 立刻切换上桌”时，先执行本阶段，**不要执行安装、启动、重启**。
@@ -427,9 +441,32 @@ node skills/My-Cat/scripts/import_image_cat.mjs image-cat.json
 - [ ] 路线 A：JSON 校验通过后再 `upsert_cat`，且 `activate: true`
 - [ ] 路线 A：已观察毛色底色、耳尖、鼻尖、瞳色/异瞳、花纹与斑块、键盘高亮色
 - [ ] 路线 B：PNG 尺寸/格式校验通过后再 `import_image_cat`
+- [ ] 路线 B：猫科 `pet` 配置为 `cat/cat/cat/crop`，不是静态配置
 - [ ] 图片皮肤只使用 2D
 - [ ] `list_cats` 验证新 id 与激活状态
+- [ ] 用户报告“只有表情、没有打字/鼠标动作”时按下方故障排查处理
 - [ ] 向用户报告名字、ID、还原细节与限制
+
+## 故障排查：只有表情变化，没有打字或鼠标动作
+
+按以下顺序排查，不要只让用户“重启试试”：
+
+1. 确认当前激活的是自定义猫 ID：`list_cats`
+2. 若走路线 A：确认配置没有 `kind:image`、`images`、`colors`、`anchors`、`pet`，这些字段应走路线 B
+3. 若走路线 B：确认：
+   ```json
+   "pet": {
+     "petType": "cat",
+     "motionProfile": "cat",
+     "tailMode": "cat",
+     "pawMode": "crop"
+   }
+   ```
+4. 若 `motionProfile` / `tailMode` / `pawMode` 是 `none`，重新导入；脚本默认会拒绝静态猫
+5. 调 `get_settings` 检查 `privacyMode`；若为 `true`，用 `update_settings` 关闭
+6. 确认用户已授予输入监控/辅助功能权限；macOS 尤其需要在系统设置里允许 KuroCat
+7. 确认当前不是大肥鱼等特殊形态；大肥鱼使用另一套动作系统
+8. 仍无效时，切回内置 `black` 测试打字/鼠标动作：若内置猫也不动，是输入权限或系统环境问题；若内置猫正常，是自定义配置问题
 
 ## 不要做的事
 
