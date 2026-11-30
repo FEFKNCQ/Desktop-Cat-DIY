@@ -762,6 +762,11 @@ html.win7-ulw-mode .floating-side-menu {
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   margin-bottom: 4px;
   padding: 4px 6px 6px 8px;
+  cursor: grab;
+}
+
+.menu-header-row:active {
+  cursor: grabbing;
 }
 
 .menu-header-row .menu-header {

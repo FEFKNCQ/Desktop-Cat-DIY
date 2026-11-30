@@ -143,6 +143,10 @@ pub fn normalize_tail_key_ids(raw: &[String]) -> Vec<String> {
 pub struct AppSettings {
     pub x: Option<i32>,
     pub y: Option<i32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub menu_x: Option<i32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub menu_y: Option<i32>,
     #[cfg(target_os = "macos")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub display_id: Option<String>,
@@ -190,6 +194,8 @@ impl Default for AppSettings {
         Self {
             x: None,
             y: None,
+            menu_x: None,
+            menu_y: None,
             #[cfg(target_os = "macos")]
             display_id: None,
             #[cfg(windows)]

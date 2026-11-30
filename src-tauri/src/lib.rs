@@ -404,6 +404,9 @@ fn update_settings(app: AppHandle, state: State<'_, AppState>, mut patch: AppSet
                 patch.y = s.y;
             }
         }
+        // Menu position is owned by header dragging, not by the settings form.
+        patch.menu_x = s.menu_x;
+        patch.menu_y = s.menu_y;
         *s = patch.clone();
         save_settings(&s);
     }
@@ -513,6 +516,32 @@ fn side_menu_geometry(app: &AppHandle) -> Option<(i32, i32, f64, f64)> {
     Some((mx, my, SIDE_MENU_LOGICAL_W, menu_logical_h))
 }
 
+fn saved_menu_position(app: &AppHandle) -> Option<(i32, i32)> {
+    let state = app.state::<AppState>();
+    let settings = state.settings.lock().unwrap();
+    match (settings.menu_x, settings.menu_y) {
+        (Some(x), Some(y)) => Some((x, y)),
+        _ => None,
+    }
+}
+
+fn clamp_menu_position(app: &AppHandle, x: i32, y: i32, lw: f64, lh: f64) -> Option<(i32, i32)> {
+    let (_, work_area, sf) = current_pet_rect_and_monitor(app)?;
+    let mw = (lw * sf).round() as i32;
+    let mh = (lh * sf).round() as i32;
+    let min_x = work_area.0;
+    let min_y = work_area.1;
+    let max_x = (work_area.0 + work_area.2 - mw).max(min_x);
+    let max_y = (work_area.1 + work_area.3 - mh).max(min_y);
+    Some((x.clamp(min_x, max_x), y.clamp(min_y, max_y)))
+}
+
+fn menu_target_position(app: &AppHandle, default_x: i32, default_y: i32, lw: f64, lh: f64) -> (i32, i32) {
+    saved_menu_position(app)
+        .and_then(|(x, y)| clamp_menu_position(app, x, y, lw, lh))
+        .unwrap_or((default_x, default_y))
+}
+
 fn reposition_context_menu_if_open(app: &AppHandle) {
     let Some(menu_win) = app.get_webview_window("menu") else {
         return;
@@ -521,9 +550,27 @@ fn reposition_context_menu_if_open(app: &AppHandle) {
         return;
     }
     if let Some((mx, my, lw, lh)) = side_menu_geometry(app) {
+        let (tx, ty) = menu_target_position(app, mx, my, lw, lh);
         let _ = menu_win.set_size(Size::Logical(LogicalSize::new(lw, lh)));
-        let _ = menu_win.set_position(PhysicalPosition::new(mx, my));
+        let _ = menu_win.set_position(PhysicalPosition::new(tx, ty));
     }
+}
+
+#[derive(Deserialize)]
+struct MenuPosition {
+    x: i32,
+    y: i32,
+}
+
+#[tauri::command]
+fn save_menu_position(app: AppHandle, state: State<'_, AppState>, position: MenuPosition) {
+    let (x, y) = side_menu_geometry(&app)
+        .and_then(|(_, _, lw, lh)| clamp_menu_position(&app, position.x, position.y, lw, lh))
+        .unwrap_or((position.x, position.y));
+    let mut settings = state.settings.lock().unwrap();
+    settings.menu_x = Some(x);
+    settings.menu_y = Some(y);
+    save_settings(&settings);
 }
 
 #[cfg(windows)]
@@ -551,6 +598,7 @@ async fn open_context_menu(app: AppHandle) -> Result<(), String> {
     let Some((mx, my, lw, lh)) = side_menu_geometry(&app) else {
         return Err("side_menu_geometry returned None".into());
     };
+    let (tx, ty) = menu_target_position(&app, mx, my, lw, lh);
 
     struct ResetFlag(Arc<AtomicBool>);
     impl Drop for ResetFlag {
@@ -644,7 +692,7 @@ async fn open_context_menu(app: AppHandle) -> Result<(), String> {
     state.menu_open.store(true, Ordering::Relaxed);
 
     let _ = menu_win.set_size(Size::Logical(LogicalSize::new(lw, lh)));
-    let _ = menu_win.set_position(PhysicalPosition::new(mx, my));
+    let _ = menu_win.set_position(PhysicalPosition::new(tx, ty));
     let _ = menu_win.set_always_on_top(true);
     let _ = menu_win.show();
     let _ = menu_win.set_focus();
@@ -2479,6 +2527,7 @@ pub fn run() {
             open_tail_picker_from_menu,
             preview_scale,
             set_menu_open,
+            save_menu_position,
             set_tail_picker_bounds,
             save_tail_picker_selection,
             set_dragging,

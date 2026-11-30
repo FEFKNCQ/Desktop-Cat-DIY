@@ -1,6 +1,7 @@
 import './style.css';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
+import { getCurrentWindow } from '@tauri-apps/api/window';
 import { DEFAULT_TAIL_KEY_IDS, type KeyboardOrientation, type TailKeyMode } from './catEngine';
 import { DEFAULT_BUILTIN_CATS, type CatSkinConfig } from './catSkins';
 import type { KeyboardLayoutId } from './keyboardLayout';
@@ -8,6 +9,8 @@ import type { KeyboardLayoutId } from './keyboardLayout';
 interface AppSettings {
   x: number | null;
   y: number | null;
+  menuX?: number | null;
+  menuY?: number | null;
   scale: number;
   alwaysOnTop: boolean;
   clickThroughLocked: boolean;
@@ -434,6 +437,20 @@ async function bootstrap(): Promise<void> {
   }
 
   document.getElementById('btn-close-menu')?.addEventListener('click', () => closeMenu());
+
+  const menuHeaderDragEl = document.querySelector<HTMLElement>('.menu-header-row');
+  menuHeaderDragEl?.addEventListener('mousedown', (e) => {
+    if (e.button !== 0 || (e.target as HTMLElement).closest('button')) return;
+    e.preventDefault();
+    void (async () => {
+      const win = getCurrentWindow();
+      try {
+        await win.startDragging();
+        const pos = await win.innerPosition();
+        await invoke('save_menu_position', { x: pos.x, y: pos.y });
+      } catch {}
+    })();
+  });
 
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') closeMenu();
